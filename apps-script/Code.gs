@@ -309,8 +309,9 @@ function esc_(s) {
  * Luồng trạng thái (cột "Tình trạng" trong trang "Mượn phòng"):
  *   Chờ gửi mail  → (10–30 phút) gửi 3 mail riêng: người mượn + 2 quản lý → Đã gửi mail
  *   Đã gửi mail   → (sau giờ trả phòng) gửi mail khảo sát cho người mượn
- *   Người mượn trả lời khảo sát → Đã khảo sát
- *   Hủy / Xong    → người quản lý tự chọn. Lượt "Hủy" không được gửi mail.
+ *   Người mượn trả lời khảo sát → tự chuyển Xong (cột Khảo sát: Đã trả lời)
+ *   Quản lý tự chọn Xong khi chưa có khảo sát → cột Khảo sát: Không khảo sát (không gửi khảo sát nữa)
+ *   Hủy → quản lý tự chọn. Lượt "Hủy" không được gửi mail.
  * ===================================================================== */
 
 var TEN_MP = 'Mượn phòng';
@@ -476,15 +477,19 @@ function taoTrangMuonPhong_(ss) {
   sh.getRange('T2:T').setNumberFormat('dd/MM/yyyy HH:mm');
   sh.getRange('K2:K').setWrap(true);
   sh.getRange('O2:O').setDataValidation(SpreadsheetApp.newDataValidation()
-    .requireValueInList([TT.CHO, TT.DA_GUI, TT.DA_KS, TT.XONG, TT.HUY], true).setAllowInvalid(true).build());
+    .requireValueInList([TT.CHO, TT.DA_GUI, TT.XONG, TT.HUY], true).setAllowInvalid(true).build());
   // Tô màu theo tình trạng
   var r = sh.getRange('O2:O');
   var rules = sh.getConditionalFormatRules().filter(function (x) {
-    return !x.getRanges().some(function (g) { return g.getA1Notation() === 'O2:O' || g.getA1Notation() === 'O2:O1000'; });
+    return !x.getRanges().some(function (g) { return /^[OQ]2:[OQ]/.test(g.getA1Notation()); });
   });
   [[TT.CHO, '#FFF1C7', '#7A5A00'], [TT.DA_GUI, '#DCE8FA', '#153D7E'], [TT.DA_KS, '#DDF3E4', '#1C6B3A'],
    [TT.XONG, '#E8E8E8', '#3A3A3A'], [TT.HUY, '#F7DADD', '#8A1C2C']].forEach(function (c) {
     rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c[0]).setBackground(c[1]).setFontColor(c[2]).setRanges([r]).build());
+  });
+  var q = sh.getRange('Q2:Q');
+  [['Đã trả lời', '#DDF3E4', '#1C6B3A'], ['Không khảo sát', '#E8E8E8', '#5A5A5A'], ['Đã gửi khảo sát', '#DCE8FA', '#153D7E']].forEach(function (c) {
+    rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c[0]).setBackground(c[1]).setFontColor(c[2]).setRanges([q]).build());
   });
   sh.setConditionalFormatRules(rules);
   return sh;
@@ -590,7 +595,7 @@ function guiEmailMuonDinhKy() {
 
       // 2) Sau giờ trả phòng: gửi mail khảo sát cho người mượn
       if (linkKs && r[C.ttMail] === 'Đã gửi' && !r[C.ks] && r[C.tra] instanceof Date && now - r[C.tra] >= treKsMs
-          && (r[C.tinhTrang] === TT.DA_GUI || r[C.tinhTrang] === TT.XONG)) {
+          && r[C.tinhTrang] === TT.DA_GUI) {
         try {
           var maLuot = r[C.maLuot] || ('MP-' + ('0000' + r[C.stt]).slice(-4));
           guiEmailKhaoSat_(r, maLuot, linkKs, cfg);
@@ -635,7 +640,7 @@ function khiTraLoiKhaoSat(e) {
           sh.getRange(dong, C.ks + 1).setValue('Đã trả lời');
           sh.getRange(dong, C.diem + 1).setValue(diem);
           sh.getRange(dong, C.tgKs + 1).setValue(e.response.getTimestamp());
-          if (hang[C.tinhTrang] !== TT.HUY && hang[C.tinhTrang] !== TT.XONG) sh.getRange(dong, C.tinhTrang + 1).setValue(TT.DA_KS);
+          if (hang[C.tinhTrang] !== TT.HUY) sh.getRange(dong, C.tinhTrang + 1).setValue(TT.XONG);
           break;
         }
       }
@@ -773,7 +778,8 @@ function taoBaoCao_(ss) {
     ['Lượt mượn tháng này', '=COUNTIFS(' + MP + '!H2:H,">="&EOMONTH(TODAY(),-1)+1,' + MP + '!H2:H,"<"&EOMONTH(TODAY(),0)+1,' + KH + ')'],
     ['Lượt mượn năm nay', '=COUNTIFS(' + MP + '!H2:H,">="&DATE(YEAR(TODAY()),1,1),' + MP + '!H2:H,"<"&DATE(YEAR(TODAY())+1,1,1),' + KH + ')'],
     ['Lượt chờ gửi mail', '=COUNTIF(' + MP + '!O2:O,"' + TT.CHO + '")'],
-    ['Lượt đã khảo sát', '=COUNTIF(' + MP + '!O2:O,"' + TT.DA_KS + '")'],
+    ['Lượt đã khảo sát', '=COUNTIF(' + MP + '!Q2:Q,"Đã trả lời")'],
+    ['Lượt xong, không khảo sát', '=COUNTIF(' + MP + '!Q2:Q,"Không khảo sát")'],
     ['Lượt đã hủy', '=COUNTIF(' + MP + '!O2:O,"' + TT.HUY + '")'],
     ['Điểm hài lòng trung bình (1–5)', '=IFERROR(ROUND(AVERAGE(' + KSs + '!E2:E),2),"–")'],
     ['Số đơn vị đã mượn', '=IF(COUNTA(' + MP + '!F2:F)=0,0,COUNTUNIQUE(FILTER(' + MP + '!F2:F,' + MP + '!F2:F<>"")))'],
@@ -864,5 +870,46 @@ function congThuc_(s) {
   return out;
 }
 
+/** Khi quản lý chọn "Xong" ở cột Tình trạng mà người mượn chưa khảo sát → ghi "Không khảo sát". */
+function onEdit(e) {
+  try {
+    var sh = e.range.getSheet();
+    if (sh.getName() !== TEN_MP || e.range.getLastRow() < 2) return;
+    var cot = C.tinhTrang + 1;
+    if (cot < e.range.getColumn() || cot > e.range.getLastColumn()) return;
+    var r0 = Math.max(2, e.range.getRow()), h = e.range.getLastRow() - r0 + 1;
+    var tt = sh.getRange(r0, cot, h, 1).getValues();
+    var ks = sh.getRange(r0, C.ks + 1, h, 1).getValues();
+    var doi = false;
+    for (var i = 0; i < h; i++) {
+      if (tt[i][0] === TT.XONG && ks[i][0] !== 'Đã trả lời' && ks[i][0] !== 'Không khảo sát') { ks[i][0] = 'Không khảo sát'; doi = true; }
+    }
+    if (doi) sh.getRange(r0, C.ks + 1, h, 1).setValues(ks);
+  } catch (err) { }
+}
+
 /** Chạy lại để dựng lại trang "Báo cáo". */
 function taoLaiBaoCao() { taoBaoCao_(SpreadsheetApp.getActive()); }
+
+
+/* ---------------- TRANG WEB (Web App) ----------------
+ * Landing page lấy từ file "webapp.html" trên Google Drive (thư mục studio_cs4).
+ * Sửa trang: thay file đó trên Drive (giữ nguyên tên file / ID), trang web tự cập nhật sau tối đa 10 phút.
+ */
+var ID_FILE_TRANG_WEB = '1dvLtmt5GATmVMAjUZk3ur64N2FHSbVUM';
+
+function doGet() {
+  var cache = CacheService.getScriptCache();
+  var html = cache.get('trangWeb');
+  if (!html) {
+    html = DriveApp.getFileById(ID_FILE_TRANG_WEB).getBlob().getDataAsString('UTF-8');
+    try { cache.put('trangWeb', html, 600); } catch (err) { }
+  }
+  return HtmlService.createHtmlOutput(html)
+    .setTitle('Mượn phòng Studio – Cơ sở 4 · Khoa CNTT – Đại học Lạc Hồng')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** Xóa bộ nhớ đệm để trang web cập nhật ngay sau khi thay file webapp.html. */
+function lamMoiTrangWeb() { CacheService.getScriptCache().remove('trangWeb'); }

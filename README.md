@@ -2,11 +2,18 @@
 
 Landing page đăng ký mượn phòng Studio Cơ sở 4: hiển thị **Nội quy phòng Studio (NQ-STUDIO v1.0)**, quy trình mượn – trả phòng và nút **Đăng ký mượn** mở biểu mẫu Google Form ngay trên trang.
 
+## Trang web đang chạy
+
+https://script.google.com/macros/s/AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQrkw6UH00u/exec
+
+(Google Apps Script Web App, đọc `webapp.html` từ Google Drive — bản `index.html` có ảnh nhúng sẵn.)
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `index.html` | Landing page (một file, không cần build) |
+| `index.html` | Landing page (một file, không cần build) — dùng cho GitHub Pages |
+| `webapp.html` | Cùng trang, ảnh nhúng sẵn — dùng cho Web App Apps Script |
 | `assets/` | Logo, ảnh studio, mã QR xác nhận đã đọc nội quy |
 | `apps-script/Code.gs` | Mã Google Apps Script gắn với Google Sheet quản lý |
 
