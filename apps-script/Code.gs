@@ -911,10 +911,24 @@ function doGet() {
   var anh = [];
   try { anh = layAnhTrinhChieu_(); } catch (err) { }
   html = html.replace('/*SLIDES*/[]', JSON.stringify(anh).replace(/</g, '\\x3c'));
-  return HtmlService.createHtmlOutput(html)
+  var out = HtmlService.createHtmlOutput(html)
     .setTitle('Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  var idIcon = docCauHinhMap_('ID ảnh favicon (tự động)');
+  if (idIcon) { try { out.setFaviconUrl('https://lh3.googleusercontent.com/d/' + idIcon + '=s64#.png'); } catch (err) { } }
+  return out;
+}
+
+/** Đặt logo trường (file "favicon-lhu.png" trên Drive) làm biểu tượng tab của trang web. */
+function caiDatFavicon() {
+  var it = DriveApp.getFilesByName('favicon-lhu.png');
+  if (!it.hasNext()) throw new Error('Không tìm thấy file favicon-lhu.png trên Drive');
+  var f = it.next();
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) { }
+  themCauHinhNeuThieu_('ID ảnh favicon (tự động)', '');
+  ghiCauHinh_('ID ảnh favicon (tự động)', f.getId());
+  Logger.log(f.getId() + ' · ' + f.getSharingAccess());
 }
 
 /** Đọc các ô "Ảnh trình chiếu …" trong trang Cấu hình, trả về danh sách link ảnh hiển thị được. */
