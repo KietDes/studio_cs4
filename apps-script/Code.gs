@@ -64,7 +64,7 @@ var GHI_CHU_VI_PHAM = 'Trường hợp vi phạm sẽ bị xử lý theo quy đ�
 
 function caiDat() {
   var ss = SpreadsheetApp.getActive();
-  ss.rename('Xác nhận đã đọc Nội quy phòng Studio – Khoa CNTT');
+  ss.rename(TEN_FILE_HE_THONG);
   var ch = taoCauHinh_(ss);
   var ds = taoDanhSach_(ss);
 
@@ -554,6 +554,7 @@ function khiDangKyMuon(e) {
   } finally {
     lock.releaseLock();
   }
+  try { dongBoLich_(); } catch (err) { console.error('Lịch: ' + err); }
 }
 
 /* ---------------- CHẠY MỖI 10 PHÚT ---------------- */
@@ -606,6 +607,7 @@ function guiEmailMuonDinhKy() {
         }
       }
     });
+    try { dongBoLich_(); } catch (err) { console.error('Lịch: ' + err); }
   } finally {
     lock.releaseLock();
   }
@@ -995,4 +997,83 @@ function layNoiDungTrangWeb_() {
 function caiDatTrangWeb() {
   CH_WEB.forEach(function (x) { themCauHinhNeuThieu_(x[1], x[2]); });
   CacheService.getScriptCache().remove('trangWeb');
+}
+
+
+/* ---------------- LỊCH GOOGLE "Mượn Studio CS4" ----------------
+ * Mỗi lượt đăng ký mượn phòng → 1 sự kiện trên lịch "Mượn Studio CS4" của tài khoản chạy script.
+ * Ghi ngắn: ai mượn, thời gian, làm gì. Chi tiết xem ở trang "Mượn phòng".
+ * Tình trạng "Hủy" → xóa sự kiện. Đổi giờ mượn/trả trong sheet → sự kiện tự cập nhật (mỗi 10 phút).
+ */
+var TEN_LICH = 'Mượn Studio CS4';
+var TEN_FILE_HE_THONG = 'Hệ thống đăng ký mượn phòng studio TTĐPT';
+
+function layLich_() {
+  var id = docCauHinhMap_('ID lịch Google (tự động)');
+  var cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal) {
+    var ds = CalendarApp.getOwnedCalendarsByName(TEN_LICH);
+    cal = ds.length ? ds[0] : CalendarApp.createCalendar(TEN_LICH, {
+      color: CalendarApp.Color.RED, timeZone: 'Asia/Ho_Chi_Minh',
+      summary: 'Lịch mượn phòng Studio Cơ sở 4 – ngành Truyền thông Đa phương tiện, Khoa CNTT. Tự tạo từ Google Sheet "' + TEN_FILE_HE_THONG + '".'
+    });
+    themCauHinhNeuThieu_('ID lịch Google (tự động)', '');
+    ghiCauHinh_('ID lịch Google (tự động)', cal.getId());
+  }
+  return cal;
+}
+
+function noiDungSuKien_(r, link) {
+  var lyDo = String(r[C.lyDo] || '').replace(/\s+/g, ' ').trim();
+  if (lyDo.length > 220) lyDo = lyDo.slice(0, 217) + '…';
+  return [
+    'Mã: ' + r[C.maLuot],
+    'Người mượn: ' + r[C.ten] + (r[C.ma] ? ' (' + r[C.ma] + ')' : '') + (r[C.donVi] ? ' – ' + r[C.donVi] : ''),
+    'SĐT: ' + (r[C.sdt] || '—'),
+    'Làm gì: ' + (lyDo || '—'),
+    '',
+    'Chi tiết: ' + link
+  ].join('\n');
+}
+
+/** Đồng bộ trang "Mượn phòng" → lịch Google. Chạy tự động sau mỗi đăng ký và mỗi 10 phút. */
+function dongBoLich_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(TEN_MP);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COT_MP.length).getValues()
+    .filter(function (r) { return r[C.maLuot] && r[C.muon] instanceof Date && r[C.tra] instanceof Date && r[C.tra] > r[C.muon]; });
+  if (!rows.length) return 0;
+  var cal = layLich_();
+  var tu = new Date(Math.min.apply(null, rows.map(function (r) { return r[C.muon].getTime(); })) - 864e5 * 60);
+  var den = new Date(Math.max.apply(null, rows.map(function (r) { return r[C.tra].getTime(); })) + 864e5 * 60);
+  var coSan = {};
+  cal.getEvents(tu, den).forEach(function (ev) { var t = ev.getTag('maLuot'); if (t) coSan[t] = ev; });
+  var link = ss.getUrl() + '#gid=' + sh.getSheetId();
+  var diaDiem = docCauHinhMap_('Địa điểm') || 'Phòng Studio – Cơ sở 4';
+  var doi = 0;
+  rows.forEach(function (r) {
+    var ev = coSan[r[C.maLuot]];
+    if (r[C.tinhTrang] === TT.HUY) { if (ev) { ev.deleteEvent(); doi++; } return; }
+    var tieuDe = 'Studio CS4 · ' + r[C.ten] + (r[C.donVi] ? ' (' + r[C.donVi] + ')' : '');
+    var moTa = noiDungSuKien_(r, link);
+    if (!ev) {
+      ev = cal.createEvent(tieuDe, r[C.muon], r[C.tra], { description: moTa, location: diaDiem });
+      ev.setTag('maLuot', String(r[C.maLuot]));
+      doi++;
+      return;
+    }
+    if (ev.getStartTime().getTime() !== r[C.muon].getTime() || ev.getEndTime().getTime() !== r[C.tra].getTime()) { ev.setTime(r[C.muon], r[C.tra]); doi++; }
+    if (ev.getTitle() !== tieuDe) ev.setTitle(tieuDe);
+    if (ev.getDescription() !== moTa) ev.setDescription(moTa);
+  });
+  return doi;
+}
+
+/** Chạy 1 lần: đổi tên file, tạo lịch "Mượn Studio CS4" và đưa các lượt mượn đã có lên lịch. */
+function caiDatLich() {
+  SpreadsheetApp.getActive().rename(TEN_FILE_HE_THONG);
+  var cal = layLich_();
+  var n = dongBoLich_();
+  Logger.log('Lịch: ' + cal.getName() + ' · ' + cal.getId() + ' · đã cập nhật ' + n + ' sự kiện');
 }
