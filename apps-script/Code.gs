@@ -253,11 +253,7 @@ function guiEmail_(email, hoTen, mssv, lop, thoiGian, cfg) {
 /* ---------------- TIỆN ÍCH ---------------- */
 
 function docCauHinh_() {
-  var sh = SpreadsheetApp.getActive().getSheetByName(TEN_CH);
-  var m = {};
-  if (sh && sh.getLastRow() > 1) {
-    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) { m[r[0]] = String(r[1]).trim(); });
-  }
+  var m = banDoCauHinh_();
   return {
     ma: m['Mã nội quy'] || 'NQ-STUDIO',
     phienBan: m['Phiên bản'] || '1.0',
@@ -270,6 +266,7 @@ function docCauHinh_() {
 }
 
 function ghiCauHinh_(nhan, giaTri) {
+  _ch = null;
   var sh = SpreadsheetApp.getActive().getSheetByName(TEN_CH);
   var vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues();
   for (var i = 0; i < vals.length; i++) {
@@ -377,11 +374,12 @@ function caiDatMuonPhong() {
 
   ScriptApp.getProjectTriggers().forEach(function (t) {
     var f = t.getHandlerFunction();
-    if (f === 'khiDangKyMuon' || f === 'guiEmailMuonDinhKy' || f === 'khiTraLoiKhaoSat') ScriptApp.deleteTrigger(t);
+    if (f === 'khiDangKyMuon' || f === 'guiEmailMuonDinhKy' || f === 'khiTraLoiKhaoSat' || f === 'khiSuaMuonPhong') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('khiDangKyMuon').forForm(form).onFormSubmit().create();
   ScriptApp.newTrigger('khiTraLoiKhaoSat').forForm(formKs).onFormSubmit().create();
-  ScriptApp.newTrigger('guiEmailMuonDinhKy').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('khiSuaMuonPhong').forSpreadsheet(ss).onEdit().create();
+  henLanChayTiep_();
 
   var url = form.getPublishedUrl();
   ghiCauHinh_('Link biểu mẫu mượn phòng', url);
@@ -554,7 +552,8 @@ function khiDangKyMuon(e) {
   } finally {
     lock.releaseLock();
   }
-  try { dongBoLich_(); } catch (err) { console.error('Lịch: ' + err); }
+  try { dongBoLich_([maLuot]); } catch (err) { console.error('Lịch: ' + err); }
+  try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
 }
 
 /* ---------------- CHẠY MỖI 10 PHÚT ---------------- */
@@ -607,8 +606,8 @@ function guiEmailMuonDinhKy() {
         }
       }
     });
-    try { dongBoLich_(); } catch (err) { console.error('Lịch: ' + err); }
   } finally {
+    try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
     lock.releaseLock();
   }
 }
@@ -820,13 +819,15 @@ function tieuDeBang_(rg) {
 
 /* ---------------- TIỆN ÍCH ---------------- */
 
+var _ch = null; // đọc trang Cấu hình 1 lần cho mỗi lần chạy
 function banDoCauHinh_() {
+  if (_ch) return _ch;
   var sh = SpreadsheetApp.getActive().getSheetByName(TEN_CH);
   var m = {};
   if (sh && sh.getLastRow() > 1) {
     sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) { m[r[0]] = String(r[1]).trim(); });
   }
-  return m;
+  return (_ch = m);
 }
 
 function docCauHinhMap_(nhan) { return banDoCauHinh_()[nhan] || ''; }
@@ -834,6 +835,7 @@ function docCauHinhMap_(nhan) { return banDoCauHinh_()[nhan] || ''; }
 function themCauHinhNeuThieu_(nhan, giaTri) {
   var m = banDoCauHinh_();
   if (!(nhan in m)) {
+    _ch = null;
     var sh = SpreadsheetApp.getActive().getSheetByName(TEN_CH);
     var vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues();
     var dongGhiChu = 0;
@@ -905,21 +907,28 @@ var SO_O_ANH = 6;
 
 function doGet() {
   var cache = CacheService.getScriptCache();
-  var html = cache.get('trangWeb');
+  var html = docCacheLon_(cache, 'trangWeb');
   if (!html) {
     html = DriveApp.getFileById(ID_FILE_TRANG_WEB).getBlob().getDataAsString('UTF-8');
-    try { cache.put('trangWeb', html, 600); } catch (err) { }
+    ghiCacheLon_(cache, 'trangWeb', html, 21600);
   }
-  var anh = [];
-  try { anh = layAnhTrinhChieu_(); } catch (err) { }
-  html = html.replace('/*SLIDES*/[]', JSON.stringify(anh).replace(/</g, '\\x3c'));
-  var ndung = {}; try { ndung = layNoiDungTrangWeb_(); } catch (err) { }
-  html = html.replace('/*CFG*/{}', JSON.stringify(ndung).replace(/</g, '\\x3c'));
+  // ảnh trình chiếu + nội dung trang bìa: lưu tạm 5 phút để không đọc sheet mỗi lượt truy cập
+  var dl = cache.get('trangWebDuLieu'), d;
+  if (dl) d = JSON.parse(dl);
+  else {
+    d = { anh: [], nd: {} };
+    try { d.anh = layAnhTrinhChieu_(); } catch (err) { }
+    try { d.nd = layNoiDungTrangWeb_(); } catch (err) { }
+    try { d.icon = docCauHinhMap_('ID ảnh favicon (tự động)'); } catch (err) { }
+    try { cache.put('trangWebDuLieu', JSON.stringify(d), 300); } catch (err) { }
+  }
+  html = html.replace('/*SLIDES*/[]', JSON.stringify(d.anh).replace(/</g, '\\x3c'))
+             .replace('/*CFG*/{}', JSON.stringify(d.nd).replace(/</g, '\\x3c'));
   var out = HtmlService.createHtmlOutput(html)
     .setTitle('Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-  var idIcon = docCauHinhMap_('ID ảnh favicon (tự động)');
+  var idIcon = d.icon;
   if (idIcon) { try { out.setFaviconUrl('https://lh3.googleusercontent.com/d/' + idIcon + '=s64#.png'); } catch (err) { } }
   return out;
 }
@@ -969,14 +978,36 @@ function caiDatTrinhChieu() {
 }
 
 /** Xóa bộ nhớ đệm để trang web cập nhật ngay sau khi thay file webapp.html hoặc đổi ảnh. */
-function lamMoiTrangWeb() { CacheService.getScriptCache().remove('trangWeb'); }
+function lamMoiTrangWeb() {
+  var c = CacheService.getScriptCache(), n = parseInt(c.get('trangWeb#n'), 10) || 0, k = ['trangWeb', 'trangWeb#n', 'trangWebDuLieu'];
+  for (var i = 0; i < n; i++) k.push('trangWeb#' + i);
+  c.removeAll(k);
+}
+
+/* CacheService chỉ nhận tối đa 100KB mỗi ô → chia trang web (~250KB) thành nhiều ô. */
+function ghiCacheLon_(c, khoa, s, giay) {
+  try {
+    var o = {}, n = Math.ceil(s.length / 30000);
+    for (var i = 0; i < n; i++) o[khoa + '#' + i] = s.substr(i * 30000, 30000);
+    o[khoa + '#n'] = String(n);
+    c.putAll(o, giay);
+  } catch (err) { }
+}
+function docCacheLon_(c, khoa) {
+  var n = parseInt(c.get(khoa + '#n'), 10);
+  if (!n) return null;
+  var k = []; for (var i = 0; i < n; i++) k.push(khoa + '#' + i);
+  var o = c.getAll(k), s = '';
+  for (var j = 0; j < n; j++) { if (o[k[j]] == null) return null; s += o[k[j]]; }
+  return s;
+}
 
 
 /** Kiểm tra nhanh: ghi ra nhật ký các ô ảnh trình chiếu và link ảnh sẽ dùng. */
 function kiemTraTrinhChieu() {
   var m = banDoCauHinh_();
   Object.keys(m).forEach(function (k) { if (/nh/.test(k) && /chi/.test(k)) Logger.log(JSON.stringify(k) + ' => ' + m[k]); });
-  CacheService.getScriptCache().remove('trangWeb');
+  lamMoiTrangWeb();
   Logger.log(JSON.stringify(layAnhTrinhChieu_()));
 }
 
@@ -996,7 +1027,7 @@ function layNoiDungTrangWeb_() {
 /** Thêm các ô nội dung trang web vào trang "Cấu hình" (chạy 1 lần). */
 function caiDatTrangWeb() {
   CH_WEB.forEach(function (x) { themCauHinhNeuThieu_(x[1], x[2]); });
-  CacheService.getScriptCache().remove('trangWeb');
+  lamMoiTrangWeb();
 }
 
 
@@ -1037,16 +1068,19 @@ function noiDungSuKien_(r, link) {
 }
 
 /** Đồng bộ trang "Mượn phòng" → lịch Google. Chạy tự động sau mỗi đăng ký và mỗi 10 phút. */
-function dongBoLich_() {
+function dongBoLich_(chiMa) {
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(TEN_MP);
   if (!sh || sh.getLastRow() < 2) return 0;
   var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COT_MP.length).getValues()
-    .filter(function (r) { return r[C.maLuot] && r[C.muon] instanceof Date && r[C.tra] instanceof Date && r[C.tra] > r[C.muon]; });
+    .filter(function (r) {
+      return r[C.maLuot] && (!chiMa || chiMa.indexOf(r[C.maLuot]) >= 0) &&
+        r[C.muon] instanceof Date && r[C.tra] instanceof Date && r[C.tra] > r[C.muon];
+    });
   if (!rows.length) return 0;
   var cal = layLich_();
-  var tu = new Date(Math.min.apply(null, rows.map(function (r) { return r[C.muon].getTime(); })) - 864e5 * 60);
-  var den = new Date(Math.max.apply(null, rows.map(function (r) { return r[C.tra].getTime(); })) + 864e5 * 60);
+  var tu = new Date(Math.min.apply(null, rows.map(function (r) { return r[C.muon].getTime(); })) - 864e5 * 366);
+  var den = new Date(Math.max.apply(null, rows.map(function (r) { return r[C.tra].getTime(); })) + 864e5 * 366);
   var coSan = {};
   cal.getEvents(tu, den).forEach(function (ev) { var t = ev.getTag('maLuot'); if (t) coSan[t] = ev; });
   var link = ss.getUrl() + '#gid=' + sh.getSheetId();
@@ -1076,4 +1110,65 @@ function caiDatLich() {
   var cal = layLich_();
   var n = dongBoLich_();
   Logger.log('Lịch: ' + cal.getName() + ' · ' + cal.getId() + ' · đã cập nhật ' + n + ' sự kiện');
+}
+
+
+/* ---------------- CHỈ CHẠY KHI CÓ LƯỢT MƯỢN ----------------
+ * Không còn hẹn giờ chạy cố định mỗi 10 phút. Hệ thống chỉ hẹn lần kiểm tra kế tiếp khi có việc cần làm:
+ *   – lượt mượn đang "Chờ gửi" email  → hẹn đúng lúc đủ số phút chờ (mặc định 10 phút sau khi đăng ký);
+ *   – lượt mượn "Đã gửi mail", chưa gửi khảo sát → hẹn đúng lúc giờ trả phòng + số phút chờ khảo sát.
+ * Không còn lượt nào cần xử lý (tuần không ai mượn, tất cả đã Xong/Hủy) → không hẹn gì, không chạy.
+ */
+function henLanChayTiep_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'guiEmailMuonDinhKy') ScriptApp.deleteTrigger(t);
+  });
+  var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP);
+  if (!sh || sh.getLastRow() < 2) return null;
+  var m = banDoCauHinh_();
+  var treMs = (parseFloat(m['Gửi email sau khi đăng ký (phút)']) || 10) * 60000;
+  var treKsMs = (parseFloat(m['Gửi khảo sát sau giờ trả phòng (phút)']) || 30) * 60000;
+  var coKs = !!m['Link biểu mẫu khảo sát'];
+  var sapToi = null;
+  sh.getRange(2, 1, sh.getLastRow() - 1, COT_MP.length).getValues().forEach(function (r) {
+    if (r[C.tinhTrang] === TT.HUY || r[C.tinhTrang] === TT.XONG) return;
+    var luc = null;
+    if (r[C.ttMail] === 'Chờ gửi' && r[C.tg] instanceof Date) luc = r[C.tg].getTime() + treMs;
+    else if (coKs && r[C.ttMail] === 'Đã gửi' && !r[C.ks] && r[C.tinhTrang] === TT.DA_GUI && r[C.tra] instanceof Date) luc = r[C.tra].getTime() + treKsMs;
+    if (luc !== null && (sapToi === null || luc < sapToi)) sapToi = luc;
+  });
+  if (sapToi === null) return null;
+  var lan = new Date(Math.max(sapToi, Date.now() + 60000));
+  ScriptApp.newTrigger('guiEmailMuonDinhKy').timeBased().at(lan).create();
+  return lan;
+}
+
+/** Khi quản lý sửa trang "Mượn phòng" (giờ mượn/trả, tình trạng…): cập nhật lịch Google và hẹn lại lần kiểm tra. */
+var COT_LICH = [C.ten, C.donVi, C.sdt, C.muon, C.tra, C.lyDo, C.tinhTrang];   // cột ảnh hưởng tới lịch
+var COT_HEN = [C.muon, C.tra, C.ttMail, C.tinhTrang, C.ks];                  // cột ảnh hưởng tới lần chạy kế tiếp
+function khiSuaMuonPhong(e) {
+  try {
+    var sh = e.range.getSheet();
+    if (sh.getName() !== TEN_MP || e.range.getLastRow() < 2) return;
+    var c1 = e.range.getColumn() - 1, c2 = e.range.getLastColumn() - 1;
+    var cham = function (ds) { return ds.some(function (c) { return c >= c1 && c <= c2; }); };
+    if (cham(COT_LICH)) {
+      var r0 = Math.max(2, e.range.getRow());
+      var ma = sh.getRange(r0, C.maLuot + 1, e.range.getLastRow() - r0 + 1, 1).getValues()
+        .map(function (x) { return x[0]; }).filter(String);
+      if (ma.length) dongBoLich_(ma);
+    }
+    if (cham(COT_HEN)) henLanChayTiep_();
+  } catch (err) { console.error(err); }
+}
+
+/** Chạy 1 lần: bỏ hẹn giờ cố định 10 phút, chuyển sang chỉ chạy khi có lượt mượn. */
+function caiDatTuDong() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'khiSuaMuonPhong') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('khiSuaMuonPhong').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  var lan = henLanChayTiep_();
+  Logger.log(lan ? 'Lần kiểm tra kế tiếp: ' + Utilities.formatDate(lan, 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM/yyyy') : 'Hiện không có lượt mượn cần xử lý — hệ thống nghỉ, chờ đăng ký mới.');
+  ScriptApp.getProjectTriggers().forEach(function (t) { Logger.log('Trigger: ' + t.getHandlerFunction() + ' · ' + t.getEventType()); });
 }
