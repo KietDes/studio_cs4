@@ -905,23 +905,32 @@ function taoLaiBaoCao() { taoBaoCao_(SpreadsheetApp.getActive()); }
 var ID_FILE_TRANG_WEB = '1dvLtmt5GATmVMAjUZk3ur64N2FHSbVUM';
 var SO_O_ANH = 6;
 
-function doGet() {
+/** Ảnh trình chiếu + nội dung trang bìa: lưu tạm 5 phút để không đọc sheet mỗi lượt truy cập. */
+function layDuLieuTrangWeb_(cache) {
+  var dl = cache.get('trangWebDuLieu'), d;
+  if (dl) return JSON.parse(dl);
+  d = { anh: [], nd: {} };
+  try { d.anh = layAnhTrinhChieu_(); } catch (err) { }
+  try { d.nd = layNoiDungTrangWeb_(); } catch (err) { }
+  try { d.icon = docCauHinhMap_('ID ảnh favicon (tự động)'); } catch (err) { }
+  try { cache.put('trangWebDuLieu', JSON.stringify(d), 300); } catch (err) { }
+  return d;
+}
+
+function doGet(e) {
   var cache = CacheService.getScriptCache();
+  // ?duLieu=1 → trả JSON (ảnh trình chiếu + chữ trang bìa) cho bản GitHub Pages tự cập nhật theo trang Cấu hình
+  if (e && e.parameter && e.parameter.duLieu) {
+    var dj = layDuLieuTrangWeb_(cache);
+    return ContentService.createTextOutput(JSON.stringify({ anh: dj.anh, nd: dj.nd }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   var html = docCacheLon_(cache, 'trangWeb');
   if (!html) {
     html = DriveApp.getFileById(ID_FILE_TRANG_WEB).getBlob().getDataAsString('UTF-8');
     ghiCacheLon_(cache, 'trangWeb', html, 21600);
   }
-  // ảnh trình chiếu + nội dung trang bìa: lưu tạm 5 phút để không đọc sheet mỗi lượt truy cập
-  var dl = cache.get('trangWebDuLieu'), d;
-  if (dl) d = JSON.parse(dl);
-  else {
-    d = { anh: [], nd: {} };
-    try { d.anh = layAnhTrinhChieu_(); } catch (err) { }
-    try { d.nd = layNoiDungTrangWeb_(); } catch (err) { }
-    try { d.icon = docCauHinhMap_('ID ảnh favicon (tự động)'); } catch (err) { }
-    try { cache.put('trangWebDuLieu', JSON.stringify(d), 300); } catch (err) { }
-  }
+  var d = layDuLieuTrangWeb_(cache);
   html = html.replace('/*SLIDES*/[]', JSON.stringify(d.anh).replace(/</g, '\\x3c'))
              .replace('/*CFG*/{}', JSON.stringify(d.nd).replace(/</g, '\\x3c'));
   var out = HtmlService.createHtmlOutput(html)
@@ -1009,6 +1018,7 @@ function kiemTraTrinhChieu() {
   Object.keys(m).forEach(function (k) { if (/nh/.test(k) && /chi/.test(k)) Logger.log(JSON.stringify(k) + ' => ' + m[k]); });
   lamMoiTrangWeb();
   Logger.log(JSON.stringify(layAnhTrinhChieu_()));
+  Object.keys(m).forEach(function (k) { if (/^Ảnh trình chiếu/.test(k) && m[k]) { try { Logger.log(k.slice(0, 18) + ': ' + DriveApp.getFileById(layIdDrive_(m[k])).getSharingAccess()); } catch (e) { Logger.log(k.slice(0, 18) + ': ' + e.message); } } });
 }
 
 /* ===== Nội dung trang bìa chỉnh ở trang "Cấu hình" ===== */

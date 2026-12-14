@@ -335,7 +335,9 @@ footer a{color:var(--gold);text-decoration:none}
         <span class="tape a" aria-hidden="true">Studio · Cơ sở 4</span>
         <div class="vf">
           <div class="screen" id="show" aria-roledescription="carousel" aria-label="Hình ảnh phòng Studio">
-            <img class="on" src="assets/studio-phong-vo-cuc.jpg" alt="Phông vô cực trắng của phòng Studio">
+            <!--TRINH-CHIEU--><img class="on" src="assets/trinh-chieu/anh-1.jpg" alt="Hình ảnh phòng Studio 1">
+            <img src="assets/trinh-chieu/anh-2.jpg" alt="Hình ảnh phòng Studio 2" loading="lazy">
+            <img src="assets/trinh-chieu/anh-3.jpg" alt="Hình ảnh phòng Studio 3" loading="lazy"><!--/TRINH-CHIEU-->
           </div>
           <div class="hud" aria-hidden="true">
             <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="cross"></i>
@@ -561,43 +563,64 @@ footer a{color:var(--gold);text-decoration:none}
 <script>window.SLIDES = /*SLIDES*/[]; window.CFG = /*CFG*/{};</script>
 <script>
 {
+  /* Bản GitHub Pages không được Apps Script chèn dữ liệu → tự lấy ảnh + chữ trang bìa từ Web App (đọc trang "Cấu hình"). */
+  const WEB_APP = 'https://script.google.com/macros/s/AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQrkw6UH00u/exec';
+
   /* ---- Nội dung trang bìa lấy từ trang "Cấu hình" ---- */
-  const cfg = window.CFG || {};
-  document.querySelectorAll('[data-cfg]').forEach(el => {
-    const v = cfg[el.dataset.cfg];
-    if (!v) return;
-    if (el.dataset.hl) {
-      // tô màu 1 cụm chữ được đặt trong [ngoặc vuông]; không có thì để nguyên
-      const safe = String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      el.innerHTML = /\[.+?\]/.test(safe) ? safe.replace(/\[(.+?)\]/, '<span class="hl">$1</span>') : safe;
-    } else el.textContent = v;
-  });
-}
-{
+  const apDungCfg = cfg => {
+    document.querySelectorAll('[data-cfg]').forEach(el => {
+      const v = cfg[el.dataset.cfg];
+      if (!v) return;
+      if (el.dataset.hl) {
+        // tô màu 1 cụm chữ được đặt trong [ngoặc vuông]; không có thì để nguyên
+        const safe = String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        el.innerHTML = /\[.+?\]/.test(safe) ? safe.replace(/\[(.+?)\]/, '<span class="hl">$1</span>') : safe;
+      } else el.textContent = v;
+    });
+  };
+
   /* ---- Trình chiếu ảnh 3 giây (ảnh nhập ở trang "Cấu hình") ---- */
   const show = document.getElementById('show'), dotsBox = document.getElementById('dots');
   const cnt = document.getElementById('cnt'), tc = document.getElementById('tc');
-  const list = (window.SLIDES || []).filter(Boolean);
-  if (list.length) {
-    show.innerHTML = list.map((u, i) => '<img src="' + String(u).replace(/"/g, '&quot;') + '" alt="Hình ảnh phòng Studio ' + (i + 1) + '"' + (i ? ' loading="lazy"' : ' class="on"') + '>').join('');
-  }
-  const imgs = [...show.querySelectorAll('img')];
   const pad = n => String(n).padStart(2, '0');
-  let cur = 0;
-  const label = () => { cnt.textContent = pad(cur + 1) + ' / ' + pad(imgs.length); };
-  label();
-  if (imgs.length > 1) {
-    dotsBox.innerHTML = imgs.map((_, i) => '<button type="button" aria-label="Ảnh ' + (i + 1) + '"' + (i ? '' : ' class="on"') + '></button>').join('');
-    const btns = [...dotsBox.children];
-    let timer = null;
-    const go = n => {
-      imgs[cur].classList.remove('on'); btns[cur].classList.remove('on');
-      cur = (n + imgs.length) % imgs.length;
-      imgs[cur].classList.add('on'); btns[cur].classList.add('on'); label();
-    };
-    const start = () => { clearInterval(timer); timer = setInterval(() => go(cur + 1), 3000); };
-    btns.forEach((b, i) => b.addEventListener('click', () => { go(i); start(); }));
-    start();
+  let timer = null;
+  const trinhChieu = list => {
+    list = (list || []).filter(Boolean);
+    if (list.length) {
+      show.innerHTML = list.map((u, i) => '<img src="' + String(u).replace(/"/g, '&quot;') + '" alt="Hình ảnh phòng Studio ' + (i + 1) + '"' + (i ? ' loading="lazy"' : ' class="on"') + '>').join('');
+    }
+    const imgs = [...show.querySelectorAll('img')];
+    let cur = 0;
+    const label = () => { cnt.textContent = pad(cur + 1) + ' / ' + pad(imgs.length); };
+    label();
+    clearInterval(timer); dotsBox.innerHTML = '';
+    if (imgs.length > 1) {
+      dotsBox.innerHTML = imgs.map((_, i) => '<button type="button" aria-label="Ảnh ' + (i + 1) + '"' + (i ? '' : ' class="on"') + '></button>').join('');
+      const btns = [...dotsBox.children];
+      const go = n => {
+        imgs[cur].classList.remove('on'); btns[cur].classList.remove('on');
+        cur = (n + imgs.length) % imgs.length;
+        imgs[cur].classList.add('on'); btns[cur].classList.add('on'); label();
+      };
+      const start = () => { clearInterval(timer); timer = setInterval(() => go(cur + 1), 3000); };
+      btns.forEach((b, i) => b.addEventListener('click', () => { go(i); start(); }));
+      start();
+    }
+  };
+
+  apDungCfg(window.CFG || {});
+  trinhChieu(window.SLIDES);
+  // Không chạy trong Web App (đã có dữ liệu) → hiện ảnh dự phòng trước, rồi tải dữ liệu mới nhất
+  if (!(window.SLIDES || []).length && !Object.keys(window.CFG || {}).length && location.protocol.startsWith('http')) {
+    fetch(WEB_APP + '?duLieu=1').then(r => r.json()).then(d => {
+      if (d && d.nd) apDungCfg(d.nd);
+      if (d && d.anh && d.anh.length) {
+        // tải trước ảnh đầu để không nháy trắng
+        const im = new Image();
+        im.onload = im.onerror = () => trinhChieu(d.anh);
+        im.src = d.anh[0];
+      }
+    }).catch(() => { /* giữ ảnh dự phòng */ });
   }
   // đồng hồ timecode kiểu máy quay
   const t0 = Date.now();

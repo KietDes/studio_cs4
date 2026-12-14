@@ -47,6 +47,8 @@ clasp deploy -i AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQr
 ```
 Thêm quyền mới (vd. Calendar, Gmail) → chạy 1 hàm trong trình chỉnh sửa để cấp quyền.
 
+**Bản GitHub Pages tự cập nhật theo Cấu hình**: `doGet(e)` có `?duLieu=1` trả JSON `{anh, nd}` (cache 5 phút, có CORS). `index.html` (khi không được Apps Script chèn dữ liệu) gọi endpoint này để lấy ảnh trình chiếu + chữ trang bìa → dán link ảnh vào Sheet là cả Web App lẫn GitHub Pages đổi theo, không cần push git. Ảnh trong `assets/trinh-chieu/` (giữa `<!--TRINH-CHIEU-->`) chỉ là ảnh dự phòng khi chưa tải xong; `build_webapp.py` thay khối này bằng 1 ảnh nhỏ cho Web App.
+
 **Giao diện**: sửa `index.html` → `python3 build_webapp.py` (tạo `webapp.html`, nhúng ảnh) → thay `webapp.html` trong thư mục `studio_cs4` trên Drive (giữ nguyên file/ID) → chạy hàm `lamMoiTrangWeb`.
 
 ## Hàm cài đặt (chạy 1 lần, theo thứ tự)

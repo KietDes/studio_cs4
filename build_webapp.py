@@ -2,6 +2,11 @@
 import base64, re, pathlib
 root = pathlib.Path(__file__).parent
 html = (root / 'index.html').read_text(encoding='utf-8')
+# Ảnh trình chiếu trong index.html chỉ dành cho GitHub Pages; Web App lấy ảnh từ trang Cấu hình
+# → thay bằng 1 ảnh dự phòng nhỏ để webapp.html không nặng.
+html = re.sub(r'<!--TRINH-CHIEU-->.*?<!--/TRINH-CHIEU-->',
+              '<img class="on" src="assets/studio-phong-vo-cuc.jpg" alt="Phông vô cực trắng của phòng Studio">',
+              html, flags=re.S)
 def inline(m):
     f = root / m.group(1)
     data = f.read_bytes()
