@@ -16,7 +16,8 @@ Trả lời và viết nội dung bằng **tiếng Việt**. Giao diện tối g
 | Biểu mẫu khảo sát sau khi mượn | form ID `1OVi_04DO3jX3SrbcTwNhhvnqGICxZjMJ-29ssJaelIE` |
 | Lịch Google | "Mượn Studio CS4" (ID lưu ở trang Cấu hình, ô "ID lịch Google (tự động)") |
 | Favicon | file Drive `favicon-lhu.png` · ID `1qAmMEpkn3BWc7GUlw709JUPghvqimPK8` |
-| GitHub | https://github.com/KietDes/studio_cs4 |
+| GitHub | https://github.com/KietDes/studio_cs4 · Pages: https://kietdes.github.io/studio_cs4/ |
+| Tài liệu gốc | `tai-lieu/` (nội quy PDF, bản A3, ảnh gốc). File `.gsheet`/`.gform` là lối tắt Drive, không đưa lên git |
 
 ## Luồng nghiệp vụ (đừng phá)
 

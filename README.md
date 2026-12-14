@@ -4,9 +4,10 @@ Landing page **Studio ngành Truyền thông Đa phương tiện**: trình chi�
 
 ## Trang web đang chạy
 
-https://script.google.com/macros/s/AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQrkw6UH00u/exec
+- Web App (chính thức): https://script.google.com/macros/s/AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQrkw6UH00u/exec
+- GitHub Pages: https://kietdes.github.io/studio_cs4/
 
-Google Apps Script Web App, đọc `webapp.html` từ Google Drive. Ảnh trình chiếu và chữ trang bìa lấy từ trang **Cấu hình** của Google Sheet.
+Web App là Google Apps Script Web App, đọc `webapp.html` từ Google Drive. Ảnh trình chiếu và chữ trang bìa lấy từ trang **Cấu hình** của Google Sheet.
 
 ## Cấu trúc
 
@@ -16,6 +17,7 @@ Google Apps Script Web App, đọc `webapp.html` từ Google Drive. Ảnh trình
 | `build_webapp.py` | Tạo `webapp.html` (ảnh nhúng sẵn) từ `index.html` để đưa lên Drive cho Web App |
 | `assets/` | Logo, favicon, ảnh studio, mã QR xác nhận đã đọc nội quy |
 | `apps-script/Code.gs` | Mã Google Apps Script gắn với Google Sheet quản lý |
+| `tai-lieu/` | Nội quy phòng Studio (PDF, bản in A3) và ảnh gốc cho trang bìa |
 
 ## Luồng hoạt động
 

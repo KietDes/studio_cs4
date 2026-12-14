@@ -1,1 +1,6 @@
 webapp.html
+# File liên kết Google Drive (Sheet/Form), không đưa lên git
+*.gsheet
+*.gform
+*.gdoc
+desktop.ini
