@@ -911,6 +911,8 @@ function doGet() {
   var anh = [];
   try { anh = layAnhTrinhChieu_(); } catch (err) { }
   html = html.replace('/*SLIDES*/[]', JSON.stringify(anh).replace(/</g, '\\x3c'));
+  var ndung = {}; try { ndung = layNoiDungTrangWeb_(); } catch (err) { }
+  html = html.replace('/*CFG*/{}', JSON.stringify(ndung).replace(/</g, '\\x3c'));
   var out = HtmlService.createHtmlOutput(html)
     .setTitle('Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -966,3 +968,31 @@ function caiDatTrinhChieu() {
 
 /** Xóa bộ nhớ đệm để trang web cập nhật ngay sau khi thay file webapp.html hoặc đổi ảnh. */
 function lamMoiTrangWeb() { CacheService.getScriptCache().remove('trangWeb'); }
+
+
+/** Kiểm tra nhanh: ghi ra nhật ký các ô ảnh trình chiếu và link ảnh sẽ dùng. */
+function kiemTraTrinhChieu() {
+  var m = banDoCauHinh_();
+  Object.keys(m).forEach(function (k) { if (/nh/.test(k) && /chi/.test(k)) Logger.log(JSON.stringify(k) + ' => ' + m[k]); });
+  CacheService.getScriptCache().remove('trangWeb');
+  Logger.log(JSON.stringify(layAnhTrinhChieu_()));
+}
+
+/* ===== Nội dung trang bìa chỉnh ở trang "Cấu hình" ===== */
+var CH_WEB = [
+  ['dongNho', 'Trang web · Dòng giới thiệu', 'Khoa Công nghệ Thông tin – Đại học Lạc Hồng'],
+  ['tieuDe', 'Trang web · Tiêu đề (cụm chữ trong [ ] được tô đỏ)', 'Studio ngành [Truyền thông] Đa phương tiện'],
+  ['moTa', 'Trang web · Mô tả', 'Phông vô cực, phông nền màu và hệ thống đèn cho học tập, quay dựng. Đọc nội quy trước khi đăng ký mượn phòng.'],
+  ['chuNut', 'Trang web · Chữ trên nút đăng ký', 'Đăng ký mượn phòng'],
+  ['noiNhanTra', 'Trang web · Nơi nhận – trả thiết bị', 'Phòng F401, Cơ sở 4']
+];
+function layNoiDungTrangWeb_() {
+  var m = banDoCauHinh_(), o = {};
+  CH_WEB.forEach(function (x) { if (m[x[1]]) o[x[0]] = m[x[1]]; });
+  return o;
+}
+/** Thêm các ô nội dung trang web vào trang "Cấu hình" (chạy 1 lần). */
+function caiDatTrangWeb() {
+  CH_WEB.forEach(function (x) { themCauHinhNeuThieu_(x[1], x[2]); });
+  CacheService.getScriptCache().remove('trangWeb');
+}
