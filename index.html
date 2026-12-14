@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mượn phòng Studio – Cơ sở 4 · Khoa CNTT – Đại học Lạc Hồng</title>
+<title>Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng</title>
 <meta name="description" content="Đăng ký mượn phòng Studio Cơ sở 4 – Khoa Công nghệ Thông tin, Đại học Lạc Hồng.">
 <link rel="icon" href="assets/logo-lhu-cntt.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,13 @@ header img{height:40px;width:auto}
 .hero small{display:block;color:var(--muted);font-size:14px;margin-bottom:10px}
 h1{margin:0 0 16px;font-size:clamp(34px,5vw,52px);line-height:1.08;font-weight:700;letter-spacing:-.01em}
 .hero p{color:var(--muted);max-width:420px;margin-bottom:28px}
-.hero img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.show{position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#E9E5DE}
+.show img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
+.show img.on{opacity:1}
+.dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px}
+.dots button{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.55);cursor:pointer}
+.dots button.on{background:#fff;width:22px;border-radius:4px}
+.dots button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:780px){.hero .wrap{grid-template-columns:1fr;gap:32px}.hero{padding:40px 0}}
 
 section{padding:8px 0 56px}
@@ -98,12 +104,14 @@ footer b{color:var(--ink);font-weight:600}
   <section class="hero">
     <div class="wrap">
       <div>
-        <small>Khoa Công nghệ Thông tin · Cơ sở 4</small>
-        <h1>Mượn phòng Studio</h1>
-        <p>Phông vô cực, phông nền màu và hệ thống đèn cho học tập, quay dựng. Đọc nội quy trước khi đăng ký.</p>
+        <small>Khoa Công nghệ Thông tin – Đại học Lạc Hồng</small>
+        <h1>Studio ngành Truyền thông Đa phương tiện</h1>
+        <p>Phông vô cực, phông nền màu và hệ thống đèn cho học tập, quay dựng. Đọc nội quy trước khi đăng ký mượn phòng.</p>
         <button class="btn" type="button" data-open>Đăng ký mượn phòng</button>
       </div>
-      <img src="assets/studio-phong-vo-cuc.jpg" alt="Phông vô cực trắng của phòng Studio Cơ sở 4" width="1068" height="850">
+      <div class="show" id="show" aria-roledescription="carousel" aria-label="Hình ảnh phòng Studio">
+        <img class="on" src="assets/studio-phong-vo-cuc.jpg" alt="Phông vô cực trắng của phòng Studio">
+      </div>
     </div>
   </section>
 
@@ -243,6 +251,34 @@ footer b{color:var(--ink);font-weight:600}
   </div>
 </div>
 
+<script>window.SLIDES = /*SLIDES*/[];</script>
+<script>
+{
+  // Trình chiếu ảnh: danh sách ảnh lấy từ trang "Cấu hình" của Google Sheet (ô "Ảnh trình chiếu …")
+  const show = document.getElementById('show');
+  const list = (window.SLIDES || []).filter(Boolean);
+  if (list.length) {
+    show.innerHTML = list.map((u, i) => '<img src="' + String(u).replace(/"/g, '&quot;') + '" alt="Hình ảnh phòng Studio ' + (i + 1) + '"' + (i ? ' loading="lazy"' : ' class="on"') + '>').join('');
+  }
+  const imgs = [...show.querySelectorAll('img')];
+  if (imgs.length > 1) {
+    const dots = document.createElement('div');
+    dots.className = 'dots';
+    dots.innerHTML = imgs.map((_, i) => '<button type="button" aria-label="Ảnh ' + (i + 1) + '"' + (i ? '' : ' class="on"') + '></button>').join('');
+    show.appendChild(dots);
+    const btns = [...dots.children];
+    let cur = 0, timer = null;
+    const go = n => {
+      imgs[cur].classList.remove('on'); btns[cur].classList.remove('on');
+      cur = (n + imgs.length) % imgs.length;
+      imgs[cur].classList.add('on'); btns[cur].classList.add('on');
+    };
+    const start = () => { clearInterval(timer); timer = setInterval(() => go(cur + 1), 3000); };
+    btns.forEach((b, i) => b.addEventListener('click', () => { go(i); start(); }));
+    start();
+  }
+}
+</script>
 <script>
 {
   const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSd_K6QKq8PW7napNNeCpgOs9NyGvSUvjiO4_RS1k7Qlh1S6SQ/viewform?embedded=true';

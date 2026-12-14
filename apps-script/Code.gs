@@ -894,9 +894,12 @@ function taoLaiBaoCao() { taoBaoCao_(SpreadsheetApp.getActive()); }
 
 /* ---------------- TRANG WEB (Web App) ----------------
  * Landing page lấy từ file "webapp.html" trên Google Drive (thư mục studio_cs4).
- * Sửa trang: thay file đó trên Drive (giữ nguyên tên file / ID), trang web tự cập nhật sau tối đa 10 phút.
+ * Sửa trang: thay file đó trên Drive (giữ nguyên tên file / ID), trang web tự cập nhật sau tối đa 10 phút
+ * (hoặc chạy hàm "lamMoiTrangWeb" để cập nhật ngay).
+ * Ảnh trình chiếu: dán link ảnh vào các ô "Ảnh trình chiếu …" trong trang "Cấu hình".
  */
 var ID_FILE_TRANG_WEB = '1dvLtmt5GATmVMAjUZk3ur64N2FHSbVUM';
+var SO_O_ANH = 6;
 
 function doGet() {
   var cache = CacheService.getScriptCache();
@@ -905,11 +908,47 @@ function doGet() {
     html = DriveApp.getFileById(ID_FILE_TRANG_WEB).getBlob().getDataAsString('UTF-8');
     try { cache.put('trangWeb', html, 600); } catch (err) { }
   }
+  var anh = [];
+  try { anh = layAnhTrinhChieu_(); } catch (err) { }
+  html = html.replace('/*SLIDES*/[]', JSON.stringify(anh).replace(/</g, '\\x3c'));
   return HtmlService.createHtmlOutput(html)
-    .setTitle('Mượn phòng Studio – Cơ sở 4 · Khoa CNTT – Đại học Lạc Hồng')
+    .setTitle('Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/** Xóa bộ nhớ đệm để trang web cập nhật ngay sau khi thay file webapp.html. */
+/** Đọc các ô "Ảnh trình chiếu …" trong trang Cấu hình, trả về danh sách link ảnh hiển thị được. */
+function layAnhTrinhChieu_() {
+  var m = banDoCauHinh_();
+  var nhan = Object.keys(m).filter(function (k) { return /^Ảnh trình chiếu/.test(k); })
+    .sort(function (a, b) { return (parseInt(a.replace(/\D+/g, ''), 10) || 0) - (parseInt(b.replace(/\D+/g, ''), 10) || 0); });
+  var links = nhan.map(function (k) { return m[k]; }).filter(function (x) { return x; });
+  if (!links.length) return [];
+  var cache = CacheService.getScriptCache();
+  var khoa = 'anh:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, links.join('|')));
+  var c = cache.get(khoa);
+  if (c) return JSON.parse(c);
+  var out = links.map(chuyenLinkAnh_).filter(function (x) { return x; });
+  try { cache.put(khoa, JSON.stringify(out), 21600); } catch (err) { }
+  return out;
+}
+
+/** Link Google Drive → link ảnh xem được trên web (tự mở quyền "Bất kỳ ai có đường liên kết"). Link ảnh thường giữ nguyên. */
+function chuyenLinkAnh_(link) {
+  link = String(link).trim();
+  if (/drive\.google\.com|docs\.google\.com/.test(link) || /^[-\w]{25,}$/.test(link)) {
+    var id = layIdDrive_(link);
+    if (!id) return '';
+    try { DriveApp.getFileById(id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) { }
+    return 'https://lh3.googleusercontent.com/d/' + id + '=w1600';
+  }
+  return /^https:\/\//.test(link) ? link : '';
+}
+
+/** Thêm các ô "Ảnh trình chiếu 1…6" vào trang Cấu hình (chạy 1 lần). */
+function caiDatTrinhChieu() {
+  for (var i = 1; i <= SO_O_ANH; i++) themCauHinhNeuThieu_('Ảnh trình chiếu ' + i + ' (link Google Drive hoặc link ảnh)', '');
+}
+
+/** Xóa bộ nhớ đệm để trang web cập nhật ngay sau khi thay file webapp.html hoặc đổi ảnh. */
 function lamMoiTrangWeb() { CacheService.getScriptCache().remove('trangWeb'); }
