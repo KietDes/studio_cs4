@@ -436,7 +436,7 @@ function veVao() {
   const logo = '<img src="../assets/logo-phim-truong.png" alt="Phim Trường Lạc Hồng">';
   if (ADMIN) {
     app.innerHTML = `<div class="vao">${logo}<h1>Trang quản lý</h1><p>Quản lý thiết bị và Studio CS4, dành cho quản trị và trực kho.</p>
-      <form id="formVao"><label class="o">Tên đăng nhập<input name="ten" required autocomplete="username" autocapitalize="none"></label><label class="o">Mật khẩu<input name="matKhau" type="password" required autocomplete="current-password"></label><button class="nut" style="width:100%">Đăng nhập</button></form>
+      <form id="formVao"><label class="o">Tên đăng nhập<input name="ten" required autocomplete="username" autocapitalize="none"></label><label class="o">Mật khẩu<span class="mk"><input name="matKhau" type="password" required autocomplete="current-password"><button type="button" data-viec="hienMk" aria-label="Hiện mật khẩu">Hiện</button></span></label><button class="nut" style="width:100%">Đăng nhập</button></form>
       <p style="margin-top:22px"><a href="../muon/">Sang trang mượn thiết bị và Studio</a></p></div>`;
     return;
   }
@@ -448,7 +448,7 @@ function veVao() {
   app.insertAdjacentHTML('beforeend', `<div class="noi">${ZALO()}</div>`);
   if (CH.clientId && !window.THU) nutGoogle();
 }
-const oMk = '<label class="o">Mật khẩu hiện tại<input type="password" name="cu" required autocomplete="current-password"></label><label class="o">Mật khẩu mới <small>(ít nhất 8 ký tự)</small><input type="password" name="moi" required minlength="8" autocomplete="new-password"></label><label class="o">Nhập lại mật khẩu mới<input type="password" name="lai" required minlength="8" autocomplete="new-password"></label>';
+const oMk = '<label class="o">Mật khẩu hiện tại<span class="mk"><input type="password" name="cu" required autocomplete="current-password"><button type="button" data-viec="hienMk" aria-label="Hiện mật khẩu">Hiện</button></span></label><label class="o">Mật khẩu mới <small>(ít nhất 8 ký tự)</small><span class="mk"><input type="password" name="moi" required minlength="8" autocomplete="new-password"><button type="button" data-viec="hienMk" aria-label="Hiện mật khẩu">Hiện</button></span></label><label class="o">Nhập lại mật khẩu mới<span class="mk"><input type="password" name="lai" required minlength="8" autocomplete="new-password"><button type="button" data-viec="hienMk" aria-label="Hiện mật khẩu">Hiện</button></span></label>';
 function veDoiMk() {
   app.innerHTML = `<div class="vao"><img src="../assets/logo-phim-truong.png" alt="Phim Trường Lạc Hồng"><h1>Đặt mật khẩu mới</h1><p>Mật khẩu ban đầu ai cũng đoán được, vì vậy cần đổi trước khi vào trang quản lý.</p><form id="formDoiMk">${oMk}<button class="nut">Lưu mật khẩu mới</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
 }
@@ -500,6 +500,7 @@ async function hoiTroLy(hoi) {
   dangHoi = false; ve2();
 }
 const VIEC = {
+  hienMk(_, b) { const o = b.previousElementSibling, an = o.type === 'text'; o.type = an ? 'password' : 'text'; b.textContent = an ? 'Hiện' : 'Ẩn'; b.setAttribute('aria-label', (an ? 'Hiện' : 'Ẩn') + ' mật khẩu'); o.focus(); },
   dongHop: () => hop.close(),
   dangXuat, taiLai: (_, n) => lam(n, 'taiLai', {}, 'Đã tải dữ liệu mới.'),
   xemPhieu: () => document.getElementById('formMuon').scrollIntoView({ behavior: 'smooth' }),
@@ -559,7 +560,7 @@ const VIEC = {
   doiMk: () => moHop('Đổi mật khẩu', oMk, 'Đổi mật khẩu', doiMk),
   suaHoiDap: ma => { const h = D.hoiDap.find(x => x.ma === ma) || { hien: 'Có' }; moHop(ma ? 'Sửa câu hỏi' : 'Thêm câu hỏi', `<label class="o">Câu hỏi<input name="cauHoi" value="${e(h.cauHoi)}" required maxlength="300"></label><label class="o">Trả lời<textarea name="traLoi" required maxlength="2000" style="min-height:150px">${e(h.traLoi)}</textarea></label><label class="o">Hiện trên trang<select name="hien">${chon(['Có', 'Không'], h.hien || 'Có')}</select></label>`, 'Lưu câu hỏi', (f, n) => lam(n, 'luuHoiDap', { ...f, ma }, 'Đã lưu câu hỏi.')); },
   suaTk: ten => { const t = (taiKhoan || []).find(x => x.ten === ten) || {}; moHop(ten ? 'Sửa tài khoản ' + ten : 'Thêm tài khoản', `${ten ? '' : '<label class="o">Tên đăng nhập<input name="ten" required pattern="[a-z0-9._\\-]{3,40}" autocapitalize="none" autocomplete="off"></label>'}<label class="o">Họ và tên<input name="hoTen" value="${e(t.hoTen)}" required></label><label class="o">Quyền<select name="quyen">${chon(['Trực kho', 'Quản trị'], t.quyen)}</select></label>
-    <label class="o">${ten ? 'Đặt lại mật khẩu <small>(để trống nếu giữ nguyên)</small>' : 'Mật khẩu ban đầu <small>(ít nhất 8 ký tự, người dùng sẽ đổi khi vào lần đầu)</small>'}<input name="matKhau" type="password" minlength="8" ${ten ? '' : 'required'} autocomplete="new-password"></label>${ten ? `<label class="tich"><input type="checkbox" name="khoa" ${t.khoa ? 'checked' : ''}><span>Khóa tài khoản này</span></label>` : ''}`, 'Lưu tài khoản', (f, n) => lam(n, 'luuTaiKhoan', { ...f, ten: ten || f.ten, moi: !ten, khoa: !!f.khoa }, k => { taiKhoan = k.ds; return 'Đã lưu tài khoản.'; })); },
+    <label class="o">${ten ? 'Đặt lại mật khẩu <small>(để trống nếu giữ nguyên)</small>' : 'Mật khẩu ban đầu <small>(ít nhất 8 ký tự, người dùng sẽ đổi khi vào lần đầu)</small>'}<span class="mk"><input name="matKhau" type="password" minlength="8" ${ten ? '' : 'required'} autocomplete="new-password"><button type="button" data-viec="hienMk" aria-label="Hiện mật khẩu">Hiện</button></span></label>${ten ? `<label class="tich"><input type="checkbox" name="khoa" ${t.khoa ? 'checked' : ''}><span>Khóa tài khoản này</span></label>` : ''}`, 'Lưu tài khoản', (f, n) => lam(n, 'luuTaiKhoan', { ...f, ten: ten || f.ten, moi: !ten, khoa: !!f.khoa }, k => { taiKhoan = k.ds; return 'Đã lưu tài khoản.'; })); },
   themNhieu: () => moHop('Thêm nhiều thiết bị', `<p class="mo" style="margin-bottom:10px">Trong Excel hoặc Google Sheet, chép các cột theo thứ tự: Tên, Nhóm, Số lượng, Mã tài sản, Đơn vị sở hữu, Vị trí, Ghi chú. Chỉ cột Tên là bắt buộc. Dán vào ô dưới đây.</p><label class="o">Danh sách thiết bị<textarea name="bang" required style="min-height:170px;white-space:pre;overflow:auto" id="oDan"></textarea></label><div id="xemDan"></div>`, 'Thêm vào kho', (f, n) => lam(n, 'luuNhieuTb', { ds: docDan(f.bang) }, k => 'Đã thêm ' + k.so + ' thiết bị.')),
   lapPhong: async () => {
     if (!await taiNguoi()) return;
