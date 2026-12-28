@@ -17,6 +17,7 @@
 | 28/12/2026 | Nhận, trả thiết bị tại Phòng F401, Cơ sở 4 | Người phụ trách xác nhận |
 | 28/12/2026 | Nội quy bản 1.1: thêm mục chụp hình khi nhận và trả, tổng 26 điều | Người phụ trách đồng ý |
 | 28/12/2026 | Trang hiện câu ngắn, bấm vào mới xem nguyên văn. Trong Nội dung viết `câu ngắn \|\| nguyên văn`; email, trợ lý dùng nguyên văn | Trang cũ quá nhiều chữ |
+| 28/12/2026 | Khoa, đơn vị là danh sách cố định, sửa ở Cấu hình; một người chỉ thuộc một đơn vị trong báo cáo | Trước đó một khoa có 9 cách ghi |
 
 ## Chờ chốt
 - Nội quy ghi "không để sinh viên ở lại một mình", nhưng sinh viên đang tự đăng ký Studio được. Có cần giảng viên phụ trách đi cùng hay không?

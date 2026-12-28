@@ -31,9 +31,9 @@ studio_cs4/
 │   ├── NoiDung.gs      bản gốc quy trình, nội quy, hỏi đáp
 │   ├── DuLieuDau.gs    danh mục thiết bị ban đầu
 │   └── ChuyenDMS.gs    nhập dữ liệu DMS, chạy một lần rồi xóa
-├── assets/             logo, favicon, ảnh
+├── assets/             logo, favicon, ảnh; thiet-bi/ (ảnh nhỏ 3KB, tên là 8 ký tự đầu của ID ảnh); canh-3d.mp4, .webp (hoạt cảnh đăng nhập, banner)
 ├── tai-lieu/           phim-truong/ (PDF, bản in, ảnh gốc) · thiet-bi/ (nội bộ, không lên git)
-├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/ (không lên git)
+├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/, anh-thiet-bi/ (ảnh gốc M0001.jpg…) (không lên git)
 ├── kiem-thu/           dịch vụ Google giả lập và bộ kiểm thử
 ├── bo-nao/             trạng thái, quyết định, triển khai, nhật ký
 ├── build_webapp.py     index.html → webapp.html; NoiDung.gs → noi-dung-goc.js (--noi-dung)
@@ -44,6 +44,7 @@ studio_cs4/
 ## Cách hoạt động của HeThong.gs
 - Bảng khai báo ở `HT_BANG` (thêm cột vào cuối), cấu hình ở `HT_CH`, việc và quyền ở `HT_VIEC` (0 ai cũng được, 1 quản lý, 2 quản trị).
 - Ghi: luôn trong `voiKhoa_`, đọc bằng `docBang_`. Đọc hiển thị: `docNhanh_` (nhớ 120 giây, ghi xong tự bỏ bản cũ). Không lồng `voiKhoa_`.
+- Khoa, đơn vị: chọn theo danh sách ở Cấu hình (`dsDonVi_`); mọi chỗ ghi đi qua `chuanDonVi_`, lớp qua `chuanLop_`. Không thêm ô gõ tự do.
 - Trang gửi kèm `maYc`; gửi lại cùng mã thì trả kết quả cũ, không làm hai lần.
 - Nội dung cho người dùng sửa trong Sheet "Nội dung", "Hỏi đáp" (admin › Nội dung); không viết cứng nội quy vào HTML hoặc email. Mỗi mục viết `câu ngắn || nguyên văn`.
 - Trợ lý: có `CLAUDE_API_KEY` thì gọi Claude, không có hoặc lỗi thì tìm trong hỏi đáp và nội quy. Không gửi họ tên, mã số, email của người hỏi cho API.

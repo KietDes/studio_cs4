@@ -43,9 +43,33 @@ const I = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentCo
 /* Nhóm thiết bị: hình thay thế khi chưa có ảnh, và thứ tự hiện (máy ảnh trước) */
 const NHOM = [[/may anh|ong kinh|gimbal|quay/, 'may'], [/den|anh sang/, 'den'], [/chan/, 'chan'], [/am thanh|mic|loa/, 'mic'], [/tin hieu|live/, 'song'], [/pin|the nho|sac/, 'pin'], [/dam/, 'dam']];
 const thuNhom = n => { const i = NHOM.findIndex(x => x[0].test(khongDau(n))); return i < 0 ? 99 : i; };
-const anhNho = (a, rong) => /^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+$/.test(a) ? a + '=w' + rong : a;
-const anhTb = (t, rong = 400) => `<span class="anh">${I((NHOM[thuNhom(t?.nhom || '')] || [0, 'tui'])[1])}${t?.anh ? `<img src="${e(anhNho(t.anh, rong))}" alt="" loading="lazy" decoding="async">` : ''}</span>`;
+const COANH = new Set((CH.anhNho || '').split(' '));
+const anhNho = (a, rong) => { const m = /^https:\/\/lh3\.googleusercontent\.com\/d\/([\w-]{8})[\w-]+$/.exec(a); return !m ? a : COANH.has(m[1]) ? `../assets/thiet-bi/${m[1]}.webp` : `${a}=w${rong}-rw-l45`; };
+const anhTb = (t, rong = 320) => `<span class="anh">${I((NHOM[thuNhom(t?.nhom || '')] || [0, 'tui'])[1])}${t?.anh ? `<img src="${e(anhNho(t.anh, rong))}" alt="" loading="lazy" decoding="async">` : ''}</span>`;
 document.addEventListener('error', ev => { if (ev.target.matches?.('.anh img')) ev.target.remove(); }, true);   // ảnh hỏng: hiện lại hình nhóm
+
+/* Hoạt cảnh 3D ở banner và trang đăng nhập: ảnh hiện trước, phim (4 cảnh, mỗi cảnh 5 giây) chỉ tải khi trang đã mở xong.
+ * Máy bật tiết kiệm dữ liệu thì chỉ có ảnh. Có nút tạm dừng, trang nhớ lựa chọn đó. */
+const CANH = '<div class="canh3d"></div>';
+let phim = null, phimSan = false, phimDung = false, nutPhim = null;
+try { phimDung = localStorage.getItem('phimDung') === '1'; } catch {}
+const chayPhim = () => phimDung ? phim.pause() : phim.play().catch(() => {});
+const nhinPhim = new IntersectionObserver(ds => { if (ds.at(-1).isIntersecting) chayPhim(); else phim.pause(); });
+const veNutPhim = () => { nutPhim.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${phimDung ? 'M8 5v14l11-7z' : 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'}"/></svg>`; nutPhim.setAttribute('aria-label', phimDung ? 'Chạy hoạt cảnh' : 'Tạm dừng hoạt cảnh'); };
+function ganPhim() {
+  const o = document.querySelector('.canh3d');
+  if (!o || !phimSan || navigator.connection?.saveData) return;
+  if (!phim) {
+    phim = document.createElement('video');
+    Object.assign(phim, { muted: true, loop: true, playsInline: true, src: '../assets/canh-3d.mp4', oncanplay: () => phim.classList.add('hien') });
+    phim.setAttribute('aria-hidden', 'true');
+    nutPhim = document.createElement('button'); nutPhim.type = 'button'; nutPhim.className = 'nutPhim';
+    nutPhim.onclick = () => { phimDung = !phimDung; try { localStorage.setItem('phimDung', phimDung ? '1' : ''); } catch {} chayPhim(); veNutPhim(); };
+    veNutPhim(); nhinPhim.observe(phim);
+  }
+  if (phim.parentNode !== o) { o.append(phim); o.parentNode.append(nutPhim); chayPhim(); }
+}
+setTimeout(() => { phimSan = true; ganPhim(); }, 1500);
 
 /* Chọn ngày và giờ bằng danh sách: dễ bấm trên điện thoại, luôn hiện ngày/tháng. Giá trị thật (mili giây) nằm ở ô ẩn. */
 const tenNgay = d => { const n = Math.round((dauNgay(d) - dauNgay(Date.now())) / NGAY); return (n === 0 ? 'Hôm nay' : n === 1 ? 'Ngày mai' : THU[new Date(d).getDay()]) + ' ' + ngF(d); };
@@ -107,7 +131,8 @@ function lamNen() {
 }
 /* Bản dữ liệu gần nhất giữ trên máy: mở lại trang là thấy ngay, dữ liệu mới tải ở nền. Đăng xuất là xóa.
  * Trang quản lý có thông tin người mượn nên chỉ giữ trong tab đang mở. */
-const khoBan = () => ADMIN ? sessionStorage : localStorage, KHOA_BAN = KHOA_LUU + 'Ban2';
+const khoBan = () => ADMIN ? sessionStorage : localStorage, KHOA_BAN = KHOA_LUU + 'Ban3';
+try { khoBan().removeItem(KHOA_LUU + 'Ban2'); } catch {}
 let lucD = 0;
 function nhanDuLieu(d) {
   D = d; lucD = Date.now(); lich = d.lich ? d.lich.ds : null; lichTu = d.lich ? d.lich.tu : 0; lichDen = d.lich ? d.lich.den : 0; bcLuu = lsLuu = null;
@@ -242,7 +267,7 @@ TRANG['cua-toi'] = () => {
   const cau = tre ? `Có ${tre} phiếu quá hạn, vui lòng trả tại ${e(D.cauHinh.noiNhanTra)}.` : giu ? `Bạn đang giữ ${giu} thiết bị.` : dang.length || pgDang.length ? 'Lượt đăng ký của bạn ở ngay bên dưới.' : 'Hôm nay bạn cần mượn gì?';
   const san = D.thietBi.filter(t => t.trangThai === 'Sẵn sàng'), con = san.filter(t => t.ranh).sort((a, b) => !!b.anh - !!a.anh || thuNhom(a.nhom) - thuNhom(b.nhom)).slice(0, 6), nay = dauNgay(Date.now());
   const xong = [...cu.map(p => ({ t: p.nhan, h: 'may', ten: tenMon(p), n: nhanPhieu(p), khi: p.lucTra ? 'Trả ' + luc(p.lucTra) : luc(p.nhan) })), ...pgCu.map(p => ({ t: p.muon, h: 'phong', ten: 'Studio CS4', n: nhanPhong(p), khi: doan(p.muon, p.tra) }))].sort((a, b) => b.t - a.t).slice(0, 20);
-  return `<section class="chao"><div><h1>Chào ${e(D.toi.hoTen.trim().split(/\s+/).pop())}</h1><p>${cau}</p></div>
+  return `<section class="chao">${CANH}<div><h1>Chào ${e(D.toi.hoTen.trim().split(/\s+/).pop())}</h1><p>${cau}</p></div>
       <div class="chaoNut"><a href="#muon-thiet-bi">${I('may')}<b>Mượn thiết bị</b><span>${san.filter(t => t.ranh).length} loại đang sẵn</span></a><a href="#muon-studio">${I('lich')}<b>Mượn Studio</b><span>Xem lịch trống</span></a></div></section>` +
     (D.toi.khoa ? `<p class="canh do">Bạn đang bị khóa mượn thiết bị: ${e(D.toi.lyDoKhoa)}. Liên hệ quản lý để mở lại.</p>` : '') +
     (dang.length || pgDang.length ? `<h2 class="tieu">Đang mượn</h2><div class="luots">${dang.map(thePhieu).join('')}${pgDang.map(thePhong).join('')}</div>` : '') +
@@ -493,7 +518,7 @@ function veBc() {
     <div class="hai">${k('Lượt phòng theo tháng', cotNgang(thangDs(p.thang)))}${k('Theo đơn vị', cotNgang(p.donVi))}</div>`;
 }
 TRANG['cau-hinh'] = () => dau('Cấu hình', 'Quy định mượn và thông báo. Các mục này cũng nằm trong trang Cấu hình của Google Sheet.') +
-  `<form class="khoi" id="formCh" style="max-width:720px">${D.cauHinhDayDu.map(c => `<label class="o">${e(c.nhan)}${c.khoa === 'mucDich' ? `<textarea name="${c.khoa}">${e(c.giaTri)}</textarea>` : `<input name="${c.khoa}" value="${e(c.giaTri)}" ${c.khoa === 'clientId' ? 'disabled' : ''}>`}</label>`).join('')}<button class="nut">Lưu cấu hình</button></form>`;
+  `<form class="khoi" id="formCh" style="max-width:720px">${D.cauHinhDayDu.map(c => `<label class="o">${e(c.nhan)}${c.khoa === 'mucDich' || c.khoa === 'dsDonVi' ? `<textarea name="${c.khoa}">${e(c.giaTri)}</textarea>` : `<input name="${c.khoa}" value="${e(c.giaTri)}" ${c.khoa === 'clientId' ? 'disabled' : ''}>`}</label>`).join('')}<button class="nut">Lưu cấu hình</button></form>`;
 
 let phanNd = 'Mượn Studio';
 const PHAN_ND = ['Mượn Studio', 'Mượn thiết bị', 'Nội quy Studio', 'Giảng viên phụ trách'];
@@ -560,15 +585,18 @@ function ve() {
   document.querySelector('.tab [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const oNd = document.getElementById('oNd'); if (oNd) { if (con === 'noi-quy') { NoiDung.chon('Nội quy Studio'); history.replaceState(null, '', '#huong-dan'); } NoiDung.ve(oNd, D.noiDung); }
   app.insertAdjacentHTML('beforeend', NOI());
+  ganPhim();
   if (moGop) { moGop = false; moGopY(); }
 }
 window.addEventListener('hashchange', () => { if (D) { if (hop.open) hop.close(); ve(); window.scrollTo(0, 0); } });
 
+// Khoa, đơn vị chọn trong danh sách cố định (admin › Cấu hình), không gõ tay
+const oDonVi = (nhan, u) => { const ds = D.cauHinh?.donVi || []; return `<label class="o">${nhan}<select name="donVi" required><option value="">Chọn trong danh sách</option>${chon(ds, u.donVi)}</select></label>`; };
 // Sinh viên: mã, lớp, khoa. Giảng viên, nhân viên: đơn vị, mã nếu có.
 const oTheoLoai = (loai, u) => loai === 'Sinh viên'
-  ? `<div class="o2"><label class="o">Mã sinh viên<input name="maSo" value="${e(u.maSo)}" required maxlength="20"></label><label class="o">Lớp<input name="lop" value="${e(u.lop)}" required maxlength="40"></label></div>
-  <label class="o">Khoa<input name="donVi" value="${e(u.donVi)}" required maxlength="80"></label>`
-  : `<label class="o">Khoa / Đơn vị<input name="donVi" value="${e(u.donVi)}" required maxlength="80"></label>
+  ? `<div class="o2"><label class="o">Mã sinh viên<input name="maSo" value="${e(u.maSo)}" required maxlength="20"></label><label class="o">Mã lớp<input name="lop" value="${e(u.lop)}" required maxlength="12" pattern="(?=.*[0-9])[A-Za-zĐđ0-9.\\-]{4,12}" title="Mã lớp viết liền, ví dụ 23CT111" placeholder="23CT111" autocapitalize="characters" autocomplete="off"></label></div>
+  ${oDonVi('Khoa', u)}`
+  : `${oDonVi('Khoa / Đơn vị', u)}
   <label class="o">Mã ${loai === 'Nhân viên' ? 'nhân viên' : 'giảng viên'} <small>(không có thì để trống)</small><input name="maSo" value="${e(u.maSo)}" maxlength="20"></label>`;
 const oHoSo = u => `<div class="o2"><label class="o">Bạn là<select name="loai">${chon(['Sinh viên', 'Giảng viên', 'Nhân viên'], u.loai)}</select></label><label class="o">Số điện thoại<input name="sdt" type="tel" value="${e(u.sdt)}" required autocomplete="tel"></label></div>
   <label class="o">Họ và tên<input name="hoTen" value="${e(u.hoTen)}" required maxlength="80" autocomplete="name"></label>
@@ -576,18 +604,19 @@ const oHoSo = u => `<div class="o2"><label class="o">Bạn là<select name="loai
 function veHoSo() {
   app.innerHTML = `<div class="vao" style="padding-top:8vh"><h1>Bổ sung hồ sơ</h1><p>Chỉ cần ghi một lần. Thông tin này dùng để đối chiếu khi giao thiết bị và phòng.</p><form id="formHoSo">${oHoSo(D.toi)}<button class="nut">Lưu và tiếp tục</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
 }
-function veVao() {
+function veVao() { veVao_(); ganPhim(); }
+function veVao_() {
   const logo = '<img class="logo" src="../assets/logo-phim-truong.png" alt="Phim Trường Lạc Hồng">';
   delete document.body.dataset.muc;
   if (!window.THU) fetch(CH.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"viec":"san"}' }).catch(() => {});   // đánh thức máy chủ trước, lúc bấm đăng nhập đỡ chờ
   if (ADMIN) {
-    app.innerHTML = `<div class="cong"><div class="congAnh"></div><div class="vao">${logo}<h1>Trang quản lý</h1><p>Dành cho quản trị và trực kho.</p>
+    app.innerHTML = `<div class="cong"><div class="congAnh">${CANH}</div><div class="vao">${logo}<h1>Trang quản lý</h1><p>Dành cho quản trị và trực kho.</p>
       <form id="formVao"><label class="o">Tên đăng nhập<input name="ten" required autocomplete="username" autocapitalize="none"></label><label class="o">Mật khẩu<span class="mk"><input name="matKhau" type="password" required autocomplete="current-password"><button type="button" data-viec="hienMk" aria-label="Hiện mật khẩu">Hiện</button></span></label><button class="nut to">Đăng nhập</button></form>
       <p class="duoiVao"><a href="../muon/">Sang trang mượn thiết bị và Studio</a></p></div></div>`;
     return;
   }
   const san = CH.clientId || window.THU;
-  app.innerHTML = `<div class="cong"><div class="congAnh"></div><div class="vao">${logo}<h1>Mượn thiết bị và Studio CS4</h1>
+  app.innerHTML = `<div class="cong"><div class="congAnh">${CANH}</div><div class="vao">${logo}<h1>Mượn thiết bị và Studio CS4</h1>
     <p>${san ? 'Chọn máy, giữ phòng, theo dõi hạn trả. Đăng nhập một lần bằng Google.' : 'Trang đang được cài đặt, chưa mở đăng nhập. Trong lúc chờ, đăng ký phòng bằng biểu mẫu; cần mượn thiết bị thì nhắn Zalo cho quản lý.'}</p>
     ${san ? '<div id="nutGoogle"></div>' : '<div class="hang"><a class="nut" href="https://docs.google.com/forms/d/e/1FAIpQLSd_K6QKq8PW7napNNeCpgOs9NyGvSUvjiO4_RS1k7Qlh1S6SQ/viewform">Đăng ký phòng Studio</a></div>'}
     <p class="duoiVao"><a href="../">Giới thiệu Studio</a><a href="../rieng-tu/">Quyền riêng tư</a></p></div></div>`;
