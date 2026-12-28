@@ -13,9 +13,11 @@
 | 28/12/2026 | Quy trình, quy định, nội quy, hỏi đáp chỉ có một nguồn: Sheet "Nội dung", "Hỏi đáp", sửa trong admin | Các nơi không lệch nhau |
 | 28/12/2026 | Góp ý lưu trong Sheet, quản trị duyệt Cần sửa / Không sửa, gom ra file rồi sửa một lượt khi được yêu cầu | Repo công khai, góp ý có tên người |
 | 28/12/2026 | Dùng logo và màu Phim Trường Lạc Hồng: xanh `#203C9E`, vàng `#F5C048` | Bộ nhận diện |
+| 28/12/2026 | Làm hư, mất: bồi thường 100%, cả Studio và thiết bị | Người phụ trách chốt |
+| 28/12/2026 | Nhận, trả thiết bị tại Phòng F401, Cơ sở 4 | Người phụ trách xác nhận |
+| 28/12/2026 | Nội quy bản 1.1: thêm mục chụp hình khi nhận và trả, tổng 26 điều | Người phụ trách đồng ý |
+| 28/12/2026 | Trang hiện câu ngắn, bấm vào mới xem nguyên văn. Trong Nội dung viết `câu ngắn \|\| nguyên văn`; email, trợ lý dùng nguyên văn | Trang cũ quá nhiều chữ |
 
 ## Chờ chốt
 - Nội quy ghi "không để sinh viên ở lại một mình", nhưng sinh viên đang tự đăng ký Studio được. Có cần giảng viên phụ trách đi cùng hay không?
-- Mức bồi thường: Studio ghi "theo giá trị thực tế", thiết bị ghi "100% theo quy định của Trường".
-- Nơi nhận, trả thiết bị "Phòng F401, Cơ sở 4" lấy từ slide cũ.
 - Model AI và khóa API (có tính phí). Chưa có khóa thì trợ lý trả lời từ Hỏi đáp và nội quy.

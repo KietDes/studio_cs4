@@ -35,7 +35,8 @@ studio_cs4/
 ├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/ (không lên git)
 ├── kiem-thu/           dịch vụ Google giả lập và bộ kiểm thử
 ├── bo-nao/             trạng thái, quyết định, triển khai, nhật ký
-├── build_webapp.py     index.html → webapp.html; NoiDung.gs → noi-dung-goc.js
+├── build_webapp.py     index.html → webapp.html; NoiDung.gs → noi-dung-goc.js (--noi-dung)
+├── build_noi_quy.py    ban-in.html → PDF nội quy A3 và mã QR
 └── *.gsheet, *.gform   lối tắt tới Sheet, Form thật
 ```
 
@@ -43,7 +44,7 @@ studio_cs4/
 - Bảng khai báo ở `HT_BANG` (thêm cột vào cuối), cấu hình ở `HT_CH`, việc và quyền ở `HT_VIEC` (0 ai cũng được, 1 quản lý, 2 quản trị).
 - Ghi: luôn trong `voiKhoa_`, đọc bằng `docBang_`. Đọc hiển thị: `docNhanh_` (nhớ 120 giây, ghi xong tự bỏ bản cũ). Không lồng `voiKhoa_`.
 - Trang gửi kèm `maYc`; gửi lại cùng mã thì trả kết quả cũ, không làm hai lần.
-- Nội dung cho người dùng sửa trong Sheet "Nội dung", "Hỏi đáp" (admin › Nội dung); không viết cứng nội quy vào HTML hoặc email.
+- Nội dung cho người dùng sửa trong Sheet "Nội dung", "Hỏi đáp" (admin › Nội dung); không viết cứng nội quy vào HTML hoặc email. Mỗi mục viết `câu ngắn || nguyên văn`.
 - Trợ lý: có `CLAUDE_API_KEY` thì gọi Claude, không có hoặc lỗi thì tìm trong hỏi đáp và nội quy. Không gửi họ tên, mã số, email của người hỏi cho API.
 
 ## Chạy thử
