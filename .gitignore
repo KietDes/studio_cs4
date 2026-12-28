@@ -9,3 +9,6 @@ tai-lieu/thiet-bi/
 # Ảnh khi trả thiết bị, phòng (hệ thống tự lưu trên Drive) – riêng tư
 du-lieu/
 __pycache__/
+
+# Video hướng dẫn quản lý: chỉ dùng nội bộ
+tai-lieu/video/

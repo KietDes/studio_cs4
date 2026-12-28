@@ -53,7 +53,8 @@ window.NoiDung = (() => {
     return `${phim(phan)}<div class="ndL${nq ? ' ndNq' : ''}">${the.join('')}</div>${/<details/.test(the.join('')) ? `<button type="button" class="ndX" aria-pressed="${het}">${het ? 'Thu gọn' : 'Mở nguyên văn tất cả'}</button>` : ''}`;
   }
   /* Video hướng dẫn: một file, mỗi phần bắt đầu ở một giây khác nhau. Chưa có video thì để trống. */
-  const VIDEO = null;
+  const GOC_WEB = document.currentScript?.src ? new URL('../', document.currentScript.src).href : 'https://kietdes.github.io/studio_cs4/';
+  const VIDEO = { nguon: GOC_WEB + 'assets/huong-dan-muon.mp4', anh: GOC_WEB + 'assets/huong-dan-muon.webp', chu: 'Video hướng dẫn 1 phút 22 giây, có tiếng Việt và phụ đề tiếng Anh.', moc: { 'Mượn Studio': 14.6, 'Mượn thiết bị': 32.5, 'Nội quy Studio': 62.9 } };
   const phim = p => VIDEO && p in VIDEO.moc ? `<figure class="ndV"><video controls playsinline preload="none" poster="${VIDEO.anh}" src="${VIDEO.nguon}#t=${VIDEO.moc[p]}"></video><figcaption>${VIDEO.chu}</figcaption></figure>` : '';
   return {
     goc, tenPhan,

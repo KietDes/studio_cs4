@@ -23,6 +23,8 @@ studio_cs4/
 ├── he-thong/           JS, CSS dùng chung cho các trang
 │   ├── he-thong.js     trang mượn và admin (phân biệt bằng data-trang)
 │   ├── noi-dung.js     vẽ hướng dẫn, nội quy, hỏi đáp
+│   ├── giao-dien.js    nền sáng tối, chuyển ngôn ngữ (nạp trong <head>)
+│   ├── tieng-anh.js    từ điển, mỗi dòng `câu Việt = câu Anh`, # là số
 │   ├── noi-dung-goc.js TỰ TẠO từ NoiDung.gs, đừng sửa
 │   └── cau-hinh.js     link Web App, Google Client ID
 ├── apps-script/        một dự án Apps Script gắn với Google Sheet
@@ -32,7 +34,7 @@ studio_cs4/
 │   ├── DuLieuDau.gs    danh mục thiết bị ban đầu
 │   └── ChuyenDMS.gs    nhập dữ liệu DMS, chạy một lần rồi xóa
 ├── assets/             logo, favicon, ảnh; thiet-bi/ (ảnh nhỏ 3KB, tên là 8 ký tự đầu của ID ảnh); canh-3d.mp4, .webp (hoạt cảnh đăng nhập, banner)
-├── tai-lieu/           phim-truong/ (PDF, bản in, ảnh gốc) · thiet-bi/ (nội bộ, không lên git)
+├── tai-lieu/           phim-truong/ (PDF, bản in, ảnh gốc) · thiet-bi/, video/ (nội bộ, không lên git)
 ├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/, anh-thiet-bi/ (ảnh gốc M0001.jpg…) (không lên git)
 ├── kiem-thu/           dịch vụ Google giả lập và bộ kiểm thử
 ├── bo-nao/             trạng thái, quyết định, triển khai, nhật ký
@@ -49,8 +51,13 @@ studio_cs4/
 - Nội dung cho người dùng sửa trong Sheet "Nội dung", "Hỏi đáp" (admin › Nội dung); không viết cứng nội quy vào HTML hoặc email. Mỗi mục viết `câu ngắn || nguyên văn`.
 - Trợ lý: có `CLAUDE_API_KEY` thì gọi Claude, không có hoặc lỗi thì tìm trong hỏi đáp và nội quy. Không gửi họ tên, mã số, email của người hỏi cho API.
 
+- Tên chung: Phim trường Lạc Hồng. `phan` trong dữ liệu vẫn là "Mượn Studio", "Nội quy Studio" (khóa, đừng đổi), hiện ra qua `NoiDung.tenPhan`.
+- Giới hạn cho người mượn: `HT_XA` 60 ngày, `HT_GIO_PHONG` 15 giờ. Trigger `khiDoiCauTruc` làm mới bộ nhớ khi Sheet bị thêm, xóa dòng.
+- Sửa bất kỳ file nào trong `he-thong/` thì chạy `python build_webapp.py --noi-dung` để đổi số `?v=`, nếu không điện thoại còn dùng bản cũ.
+- Chữ mới trên giao diện: thêm dòng dịch vào `tieng-anh.js`; tên người, chữ người dùng nhập thì bọc `translate="no"`.
+
 ## Chạy thử
-Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở `http://localhost:8765/muon/?thu` hoặc `/admin/?thu` (dữ liệu giả, không gửi email). Kiểm thử: gõ `await import('/kiem-thu/kiem-thu.js'); await chayThu()` trong bảng điều khiển của trang mượn; phải ra "TẤT CẢ ĐẠT".
+Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở `http://localhost:8765/muon/?thu` hoặc `/admin/?thu` (dữ liệu giả, không gửi email). Kiểm thử: gõ `await import('/kiem-thu/kiem-thu.js'); await chayThu()` trong bảng điều khiển của trang mượn; phải ra "TẤT CẢ ĐẠT". Đo tương phản, tràn khung, câu chưa dịch: `kiem-thu/do-giao-dien.js`.
 
 ## Thành phần
 

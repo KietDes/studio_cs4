@@ -19,6 +19,7 @@ mau: [
   [/^Nội quy bản (\S+), (\S+)$/, 'Rules version $1, $2 (translated from Vietnamese)'], [/^Bạn đã xác nhận nội quy bản (.+)\.$/, 'You have confirmed the rules, version $1.'], [/^Đọc được (\d+) thiết bị: (.+)$/, '$1 items found: $2'], [/^Ảnh (\D.*)$/, 'Photo $1'], [/^Phòng (F\d+)$/, 'Room $1'], [/^Chọn (.+)$/, 'Select $1'], [/^Thêm (.+)$/, 'One more $1'], [/^(.+) · mức (.+)$/, '$1 · $2 priority'], [/^mức (.+)$/, '$1 priority']
 ],
 chu: `
+Video hướng dẫn # phút # giây, có tiếng Việt và phụ đề tiếng Anh. = Video guide, # min # s, in Vietnamese with English subtitles.
 tổng số máy bạn giữ hơn # = more than # items held in total
 Mượn # thiết bị (quy định #) = # items (limit #)
 Đang giữ #, mượn thêm # thiết bị (quy định #) = Holding #, asking for # more (limit #)

@@ -48,6 +48,7 @@ main{padding:18px 16px calc(var(--duoi) + 84px);width:100%}
 .nut.phu{background:var(--paper);color:var(--ink);border-color:var(--vien)}
 .nut.nho{min-height:42px;padding:0 14px;font-size:15px}
 .nut.to{width:100%;min-height:52px;font-size:17px}
+.xn .nut{white-space:normal;text-align:center;line-height:1.35;padding-block:9px}
 .nut:disabled{opacity:.5;cursor:default}
 .tron{display:grid;place-items:center;width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--re);cursor:pointer}
 .chuNut{padding:6px 0;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
