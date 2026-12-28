@@ -62,7 +62,7 @@
       window.ghiCauHinh_('Google Client ID (đăng nhập trang quản lý)', 'THU');
       window.ghiCauHinh_('Email nhận thông báo mượn thiết bị (cách nhau bằng dấu phẩy)', 'quantri@thu.test');
       window.themDong_('nguoiDung', [
-        { email: 'sv1@thu.test', hoTen: 'Sinh Viên Một', maSo: '122000001', sdt: '0900000003', lop: '22TT01', donVi: 'Khoa CNTT', loai: 'Sinh viên', tao: new Date() }]);
+        { email: 'sv1@thu.test', hoTen: 'Sinh Viên Một', maSo: '122000001', sdt: '0900000003', lop: '22TT01', donVi: 'Khoa Công nghệ Thông tin', loai: 'Sinh viên', tao: new Date() }]);
       window._ch = null; luu();
     })(),
     veNut() {

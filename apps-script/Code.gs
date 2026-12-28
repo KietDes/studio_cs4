@@ -506,7 +506,7 @@ function khiDangKyMuon(e) {
     var hoTen = chuanHoaTen_(String(tl[HOI_MP.hoTen] || ''));
     var ma = String(tl[HOI_MP.ma] || '').trim().toUpperCase();
     var email = String(tl[HOI_MP.email] || '').trim().toLowerCase();
-    var donVi = String(tl[HOI_MP.donVi] || '').trim();
+    var donVi = chuanDonVi_(tl[HOI_MP.donVi]);
     var sdt = String(tl[HOI_MP.sdt] || '').trim();
     var muon = docNgayGio_(tl[HOI_MP.muon]);
     var tra = docNgayGio_(tl[HOI_MP.tra]);

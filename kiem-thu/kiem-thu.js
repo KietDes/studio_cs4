@@ -32,6 +32,10 @@ window.chayThu = async () => {
   const hs = { hoTen: 'Người Mới', sdt: '0922222222', donVi: 'Khoa CNTT' };
   k = await g('luuHoSo', { ...hs, loai: 'Sinh viên', lop: '22TT01' }, moi); ck('sinh viên phải có mã', /mã sinh viên/.test(k.loi), k);
   k = await g('luuHoSo', { ...hs, loai: 'Nhân viên', lop: 'X' }, moi); ck('nhân viên không cần mã, lớp', k.ok && k.duLieu.toi.duHoSo && k.duLieu.toi.loai === 'Nhân viên' && k.duLieu.toi.maSo === 'NGUOIMOI' && !k.duLieu.toi.lop, k);
+  k = await g('luuHoSo', { ...hs, loai: 'Sinh viên', maSo: '1', lop: 'KHOA CNTT' }, moi); ck('lớp ghi sai bị chặn', /Lớp/.test(k.loi), k);
+  k = await g('luuHoSo', { ...hs, donVi: 'abc', loai: 'Nhân viên' }, moi); ck('đơn vị ngoài danh sách bị chặn', /danh sách/.test(k.loi), k);
+  { const IT = 'Khoa Công nghệ Thông tin', sai = ['Khoa CNTT', 'CNTT,26MC111', 'Khoa CNTT - 26MC111', 'Khoa CNTT , lớp 26MC111, CLB Nhiếp Ảnh', 'Khoa CNTT, lớp 26MC111, CLB Tuyền Thông Đa Phương Tiện', 'Khoa Công nghệ thông tin', IT].filter(x => window.chuanDonVi_(x) !== IT);
+  ck('mọi cách ghi CNTT về một tên', !sai.length && window.chuanDonVi_('Ngôn Ngữ Anh') === 'Khoa Ngôn ngữ Anh' && window.chuanDonVi_('Tổ bảo vệ') === 'Tổ bảo vệ' && window.dsDonVi_().every(x => window.chuanDonVi_(x) === x), sai); }
   k = await g('huyPhieu', { phieu: p2 }, moi); ck('không hủy được phiếu người khác', k.loi, k);
   k = await g('dangNhapQL', { ten: 'kho1', matKhau: 'thu-nghiem-2' }); k = await g('doiMatKhau', { cu: 'thu-nghiem-2', moi: 'thu-nghiem-3' }, k.phien); const kho = k.phien; ck('trực kho đổi mật khẩu', k.ok, k);
   k = await g('luuCauHinh', { gt: {} }, kho); ck('trực kho không sửa cấu hình', /quyền/.test(k.loi), k);
@@ -91,6 +95,9 @@ window.chayThu = async () => {
   const m2 = T.mail.length, q = window.nhapTuMuonPhong(), ma = window.docPhong_().map(p => p.ma), ng = window.docBang_('nguoiDung').find(x => x.email === 'moi2@thu.test');
   ck('lượt cũ: hết mã trùng, đủ dòng', new Set(ma).size === ma.length && ma.length === soD, q); ck('lượt cũ: tạo hồ sơ, đúng loại, không gửi email', ng?.loai === 'Giảng viên' && ng.sdt === '0933333333' && T.mail.length === m2, ng); ck('lượt cũ: đã qua giờ', window.docPhong_().some(p => p.trangThai === 'Đã qua giờ'), 0);
   const n1 = window.docBang_('nguoiDung').length; window.nhapTuMuonPhong(); ck('lượt cũ: chạy lại không trùng', window.docBang_('nguoiDung').length === n1 && n1 > n0, [n0, n1]);
+  { const o = sh.o[1], goc = 'CNTT,26MC111'; o[C.donVi] = goc; window._nho = {}; const nk = window.docBang_('nhatKy').length, m3 = T.mail.length, a = window.chuanHoaDonVi(), b = window.chuanHoaDonVi();
+  ck('gom đơn vị cũ, giữ chữ gốc, chạy lại không đổi', a.phong >= 1 && !b.phong && !b.nguoi && sh.o[1][C.donVi] === 'Khoa Công nghệ Thông tin' && window.docBang_('nhatKy').slice(nk).some(x => x.chiTiet.includes(goc)) && T.mail.length === m3, [a, b]);
+  k = await g('baoCao', {}, kho); ck('báo cáo gom theo một tên đơn vị', k.phong.donVi.filter(x => /CNTT|Công nghệ/i.test(x[0])).length === 1, k.phong.donVi); }
   k = await g('muonPhong', { ...ph, muon: n + 30 * H, tra: n + 31 * H }, sv); ck('mã lượt mới không trùng mã cũ', k.ma && !ma.includes(k.ma), k);
   }
   // 100 người mở trang: chỉ đọc lại Sheet khi có thay đổi

@@ -57,6 +57,7 @@ var HT_CH = [
   ['nhacTruoc', 'Thiết bị · Nhắc trước hạn trả (giờ)', '24'],
   ['soNhacKhoa', 'Thiết bị · Số lần nhắc trễ thì khóa mượn', '2'],
   ['mucDich', 'Thiết bị · Danh sách mục đích (cách nhau bằng dấu ;)', 'Học tập, thực hành trên lớp; Đồ án, bài tập nhóm; Sự kiện, hoạt động CLB; Giảng dạy, thuyết trình; Công việc của Khoa, Trường'],
+  ['dsDonVi', 'Hồ sơ · Danh sách khoa, đơn vị (cách nhau bằng dấu ;)', 'Khoa Công nghệ Thông tin; Khoa Cơ điện - Điện tử; Khoa Dược; Khoa Đông phương học; Khoa Khoa học và Công nghệ thực phẩm; Khoa Kỹ thuật Công trình; Khoa Ngôn ngữ Anh; Khoa Quản trị - Kinh tế Quốc tế; Khoa Tài chính Kế toán; Khoa Sau đại học; Phòng, ban, trung tâm; Đơn vị ngoài trường'],
   ['nguoiPhuTrach', 'Người phụ trách', 'Nguyễn Tuấn Kiệt – 0971 367 503'],
   ['noiNhanTra', 'Trang web · Nơi nhận – trả thiết bị', 'Phòng F401, Cơ sở 4'],
   ['phienBan', 'Phiên bản', '1.1'],
@@ -311,7 +312,7 @@ function nguoiDung_(email) {
   if (!u) return null;
   u = Object.assign({}, u);
   u.email = email;
-  u.duHoSo = !!(u.hoTen && u.maSo && u.sdt);
+  u.duHoSo = !!(u.hoTen && u.maSo && u.sdt && u.donVi && (u.lop || u.loai !== HT_LOAI[0]));
   return u;
 }
 function laKho_(u) { return u.nv === true; }
@@ -447,7 +448,7 @@ function duLieu_(u) {
       toiDaMon: so_(cfg.toiDaMon, 2), toiDaNgay: so_(cfg.toiDaNgay, 3), duyetQuaDem: !/^k/i.test(cfg.duyetQuaDem),
       gioMo: cfg.gioMo, gioDong: cfg.gioDong, ngayMo: cfg.ngayMo,
       mucDich: String(cfg.mucDich).split(';').map(function (x) { return x.trim(); }).filter(String),
-      noiNhanTra: cfgHT_().noiNhanTra,
+      donVi: dsDonVi_(), noiNhanTra: cfgHT_().noiNhanTra,
       diaDiemPhong: docCauHinhMap_('Địa điểm') || 'Phòng Studio – Cơ sở 4'
     },
     noiDung: noiDungCongKhai_(),
@@ -505,6 +506,21 @@ function thongKe_(phieu, phong, bay) {
 
 /* ---------------- NGƯỜI DÙNG ---------------- */
 
+/** Danh sách khoa, đơn vị cố định: sửa ở trang quản lý › Cấu hình. */
+function dsDonVi_() { return String(cfgHT_().dsDonVi).split(';').map(function (x) { return x.trim(); }).filter(String); }
+var HT_DON_VI_TAT = [[/cntt|công nghệ thông tin|truyền thông đa phương tiện|\bmc\b|\d\dmc\d/, 'công nghệ thông tin'], [/ngôn ngữ anh|tiếng anh|\d\dav\d/, 'ngôn ngữ anh'], [/đông phương/, 'đông phương'], [/dược/, 'dược'],
+  [/cơ điện|điện tử/, 'cơ điện'], [/công trình|xây dựng/, 'kỹ thuật công trình'], [/thực phẩm/, 'thực phẩm'], [/quản trị|kinh tế quốc tế/, 'quản trị'], [/tài chính|kế toán/, 'tài chính'], [/sau đại học/, 'sau đại học']];
+/** Đưa mọi cách ghi về đúng một tên trong danh sách ("CNTT,26MC111" → "Khoa Công nghệ Thông tin"). Không nhận ra thì giữ nguyên chữ đã ghi. */
+function chuanDonVi_(v) {
+  var goc = chu_(v, 80), t = goc.normalize('NFC').toLowerCase(), ds = dsDonVi_();
+  var dung = ds.filter(function (x) { return x.toLowerCase() === t; })[0];
+  if (dung || !t) return dung || '';
+  for (var i = 0; i < HT_DON_VI_TAT.length; i++) if (HT_DON_VI_TAT[i][0].test(t)) return ds.filter(function (x) { return x.toLowerCase().indexOf(HT_DON_VI_TAT[i][1]) >= 0; })[0] || goc;
+  return goc;
+}
+/** Mã lớp viết hoa, liền, có số (23CT111). Sai kiểu thì trả rỗng. */
+function chuanLop_(v) { var t = chu_(v, 40).toUpperCase().replace(/\s+/g, ''); return /^(?=.*\d)[A-ZĐ0-9.\-]{4,12}$/.test(t) ? t : ''; }
+
 function luuHoSo_(u, y) {
   if (u.nv) loi_('Tài khoản quản lý không có hồ sơ mượn.');
   var hoTen = chu_(y.hoTen, 80), sdt = sdt_(y.sdt), loai = HT_LOAI.indexOf(y.loai) > 0 ? y.loai : HT_LOAI[0], sv = loai === HT_LOAI[0];
@@ -513,10 +529,13 @@ function luuHoSo_(u, y) {
   if (hoTen.length < 3) loi_('Vui lòng ghi đầy đủ họ và tên.');
   if (!maSo) loi_('Vui lòng ghi mã sinh viên.');
   if (!/^0\d{9,10}$/.test(sdt)) loi_('Số điện thoại chưa đúng.');
+  var donVi = chuanDonVi_(y.donVi), lop = sv ? chuanLop_(y.lop) : '';
+  if (dsDonVi_().indexOf(donVi) < 0) loi_('Vui lòng chọn khoa, đơn vị trong danh sách.');
+  if (sv && !lop) loi_('Lớp chưa đúng. Ghi mã lớp, ví dụ 23CT111.');
   voiKhoa_(function () {
     var d = tim_(docBang_('nguoiDung'), 'email', u.email, 'tài khoản');
     d.hoTen = chuanHoaTen_(hoTen); d.maSo = maSo; d.sdt = sdt;
-    d.lop = sv ? chu_(y.lop, 40) : ''; d.donVi = chu_(y.donVi, 80);
+    d.lop = lop; d.donVi = donVi;
     d.loai = loai;
     luuDong_('nguoiDung', d);
   });
@@ -1194,7 +1213,7 @@ function muonPhong_(u, y) {
   if (docPhong_().some(function (p) { return giuPhong_(p) && p.muon < b.getTime() && p.tra > a.getTime(); })) loi_('Khung giờ này đã có người mượn. Vui lòng chọn giờ khác.');
   // Đi qua đúng luồng của biểu mẫu cũ: khóa, chống trùng, ghi dòng, lịch Google, email, khảo sát
   var tl = {};
-  tl[HOI_MP.hoTen] = u.hoTen; tl[HOI_MP.ma] = u.maSo; tl[HOI_MP.email] = u.email; tl[HOI_MP.donVi] = u.donVi || u.lop; tl[HOI_MP.sdt] = u.sdt;
+  tl[HOI_MP.hoTen] = u.hoTen; tl[HOI_MP.ma] = u.maSo; tl[HOI_MP.email] = u.email; tl[HOI_MP.donVi] = u.donVi || u.lop || ''; tl[HOI_MP.sdt] = u.sdt;
   tl[HOI_MP.muon] = a; tl[HOI_MP.tra] = b; tl[HOI_MP.lyDo] = lyDo;
   var kq = khiDangKyMuon({ response: {
     getTimestamp: function () { return new Date(); },
@@ -1272,10 +1291,11 @@ function baoCao_(u, y) {
   });
   t.tuChoi = phieu.filter(function (p) { return p.trangThai === HT_TT.TUCHOI; }).length;
   t.phieu = Object.keys(t.phieu).length;
-  var ph = docPhong_().filter(function (p) { return p.muon >= a && p.muon < b; }), dung = ph.filter(giuPhong_), pm = {}, pd = {}, pn = {}, gio = 0, diem = [];
+  var ph = docPhong_().filter(function (p) { return p.muon >= a && p.muon < b; }), dung = ph.filter(giuPhong_), dv = {}, pm = {}, pd = {}, pn = {}, gio = 0, diem = [];
+  docBang_('nguoiDung').forEach(function (x) { if (x.donVi) dv[x.email.toLowerCase()] = chuanDonVi_(x.donVi); });   // một người luôn tính vào một đơn vị
   dung.forEach(function (p) {
     var g = (p.tra - p.muon) / 36e5; gio += g;
-    dem(pm, thang(p.muon), 1); dem(pd, p.donVi, 1); dem(pn, p.hoTen + (p.maSo ? ' (' + p.maSo + ')' : ''), 1);
+    dem(pm, thang(p.muon), 1); dem(pd, dv[p.email] || chuanDonVi_(p.donVi), 1); dem(pn, p.hoTen + (p.maSo ? ' (' + p.maSo + ')' : ''), 1);
     if (Number(p.diem)) diem.push(Number(p.diem));
   });
   var sc = docBang_('suCo').filter(function (s) { return s.lucBao && s.lucBao.getTime() >= a && s.lucBao.getTime() < b; });

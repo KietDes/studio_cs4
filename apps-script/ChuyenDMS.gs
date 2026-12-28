@@ -36,7 +36,7 @@ function nhapTuDms_() {
   var moi = [];
   nguoi.forEach(function (x) {
     var em = String(x.email || '').trim().toLowerCase(), khoa = x.can_borrow === false || x.is_active === false;
-    var n = co[em] || { email: em, hoTen: chu_(x.full_name, 80), maSo: chu_(x.identity_id, 20), sdt: sdt_(x.phone_number), lop: chu_(x.student_class, 40), donVi: chu_(x.faculty || x.major, 80),
+    var n = co[em] || { email: em, hoTen: chu_(x.full_name, 80), maSo: chu_(x.identity_id, 20), sdt: sdt_(x.phone_number), lop: chuanLop_(x.student_class), donVi: chuanDonVi_(x.faculty || x.major || x.student_class),
       loai: x.user_type === 'Giảng viên' ? 'Giảng viên' : 'Sinh viên', khoa: khoa ? 'Có' : '', lyDoKhoa: khoa ? 'Đã khóa trên DMS' : '', tao: new Date() };
     if (!co[em] && em) { co[em] = n; moi.push(n); }
     theoNguoi[x._id] = n;
@@ -93,11 +93,41 @@ function nhapTuMuonPhong() {
       var em = String(r[C.email]).trim().toLowerCase(), ma = String(r[C.ma]).trim().toUpperCase();
       if (!em || co[em]) return;
       co[em] = 1;
-      them.push({ email: em, hoTen: chu_(r[C.ten], 80), maSo: ma, sdt: sdt_(r[C.sdt]), donVi: chu_(r[C.donVi], 80), loai: /^GV/.test(ma) ? 'Giảng viên' : /^NV/.test(ma) ? 'Nhân viên' : 'Sinh viên', tao: new Date() });
+      them.push({ email: em, hoTen: chu_(r[C.ten], 80), maSo: ma, sdt: sdt_(r[C.sdt]), donVi: chuanDonVi_(r[C.donVi]), lop: tachLop_(r[C.donVi]), loai: /^GV/.test(ma) ? 'Giảng viên' : /^NV/.test(ma) ? 'Nhân viên' : 'Sinh viên', tao: new Date() });
     });
     themDong_('nguoiDung', them);
     danhDau_('theoDoi');
     return { luotCoSan: n, doiMa: doi, nguoiMoi: them.length };
+  });
+  Logger.log(JSON.stringify(kq));
+  return kq;
+}
+
+function tachLop_(v) { return (String(v).toUpperCase().match(/\d{2}[A-Z]{2}\d{3}/) || [''])[0]; }
+/** Chạy một lần: đưa khoa, đơn vị và lớp đã ghi tự do về một tên thống nhất, ở "Người dùng" và "Mượn phòng".
+ *  Chữ gốc được chép vào "Nhật ký" trước khi sửa. Chạy lại không đổi thêm, không gửi email. */
+function chuanHoaDonVi() {
+  var kq = voiKhoa_(function () {
+    var ghi = [], la = [], ds = dsDonVi_(), bay = new Date(), dv = {}, sua = [];
+    var luu = function (o, cu, moi) { ghi.push({ luc: bay, email: 'he-thong', viec: 'Thống nhất đơn vị', doiTuong: o, chiTiet: 'Trước: ' + cu + ' → Sau: ' + moi }); };
+    docBang_('nguoiDung').forEach(function (x) {
+      var g = [x.lop, x.donVi].filter(String).join(' | '), m = chuanDonVi_(x.donVi || x.lop), l = x.loai === 'Sinh viên' ? chuanLop_(x.lop) || tachLop_(x.donVi) : '';
+      dv[x.email.toLowerCase()] = m;
+      if (m && ds.indexOf(m) < 0) la.push(x.email + ': ' + m);
+      if (m === x.donVi && l === x.lop) return;
+      luu('Người dùng ' + x.email, g, [l, m].filter(String).join(' | ')); x.donVi = m; x.lop = l; sua.push(x);
+    });
+    var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP), n = sh.getLastRow() - 1, phong = [];
+    if (n > 0) sh.getRange(2, 1, n, COT_MP.length).getValues().forEach(function (r, i) {
+      var cu = String(r[C.donVi]), m = dv[String(r[C.email]).trim().toLowerCase()] || chuanDonVi_(cu);
+      if (!r[C.maLuot] || m === cu) return;
+      luu('Mượn phòng ' + r[C.maLuot], cu, m); phong.push([i + 2, m]);
+    });
+    themDong_('nhatKy', ghi);   // ghi chữ gốc trước, rồi mới sửa
+    sua.forEach(function (x) { luuDong_('nguoiDung', x); });
+    phong.forEach(function (x) { sh.getRange(x[0], C.donVi + 1).setValue(x[1]); });
+    danhDau_('theoDoi'); doiPhienBan_('phong');
+    return { nguoi: sua.length, phong: phong.length, chuaNhanRa: la };
   });
   Logger.log(JSON.stringify(kq));
   return kq;
