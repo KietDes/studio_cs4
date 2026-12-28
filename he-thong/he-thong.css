@@ -206,6 +206,7 @@ summary{cursor:pointer}
 .hinh1{width:44px;height:44px;border-radius:12px;flex:none}
 .ds.nho>li{padding:10px 0;font-size:15px;flex-wrap:nowrap;align-items:center}
 .ds.nho .nutDs{flex:none}
+.bang2 .ds.nho>li:has(.nutDs){flex-wrap:wrap;align-items:flex-start}.bang2 .ds.nho .giua1{flex-basis:160px}.bang2 .ds.nho .nutDs{flex:1 1 100%}.bang2 .ds.nho .nutDs .nut{flex:1}
 .cuon{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 .bang thead{display:none}
