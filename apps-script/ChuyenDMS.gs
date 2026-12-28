@@ -73,3 +73,32 @@ function nhapTuDms_() {
       khongCoTrenDms: ds.filter(function (t) { return !dung[t.ma]; }).map(function (t) { return t.ma + ' ' + t.ten; }) },
     nguoiDung: { dms: nguoi.length, themMoi: moi.length }, dongMuon: { dms: muon.length, daGhi: phieu.length, soPhieu: so, trangThai: dem, khongTimThayNguoi: thieuNguoi, khongTimThayMay: thieuMay }, suCo: { dms: hong.length, daGhi: suCo.length } };
 }
+
+/** Chạy một lần: đưa 11 lượt có sẵn ở trang "Mượn phòng" vào hệ thống. Trang web đọc thẳng trang đó, ở đây chỉ sửa mã trùng
+ *  (dòng cũ hơn nhận số còn trống) và tạo hồ sơ cho người đã mượn. Chạy lại không tạo trùng, không gửi email. */
+function nhapTuMuonPhong() {
+  var kq = voiKhoa_(function () {
+    var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP), n = sh.getLastRow() - 1, o = sh.getRange(2, 1, n, COT_MP.length).getValues(), dung = {}, doi = [], them = [];
+    o.forEach(function (r) { dung[r[C.maLuot]] = (dung[r[C.maLuot]] || 0) + 1; });
+    var so = 0;
+    o.forEach(function (r, i) {
+      var ma = r[C.maLuot];
+      if (dung[ma] < 2) return;
+      do { so++; } while (dung['MP-' + ('0000' + so).slice(-4)]);
+      var moi = 'MP-' + ('0000' + so).slice(-4);
+      dung[ma]--; dung[moi] = 1; sh.getRange(i + 2, C.maLuot + 1).setValue(moi); doi.push('dòng ' + (i + 2) + ': ' + ma + ' → ' + moi);
+    });
+    var co = {}; docBang_('nguoiDung').forEach(function (x) { co[x.email.toLowerCase()] = 1; });
+    o.slice().reverse().forEach(function (r) {   // lượt mới nhất trước: lấy thông tin mới nhất
+      var em = String(r[C.email]).trim().toLowerCase(), ma = String(r[C.ma]).trim().toUpperCase();
+      if (!em || co[em]) return;
+      co[em] = 1;
+      them.push({ email: em, hoTen: chu_(r[C.ten], 80), maSo: ma, sdt: sdt_(r[C.sdt]), donVi: chu_(r[C.donVi], 80), loai: /^GV/.test(ma) ? 'Giảng viên' : /^NV/.test(ma) ? 'Nhân viên' : 'Sinh viên', tao: new Date() });
+    });
+    themDong_('nguoiDung', them);
+    danhDau_('theoDoi');
+    return { luotCoSan: n, doiMa: doi, nguoiMoi: them.length };
+  });
+  Logger.log(JSON.stringify(kq));
+  return kq;
+}

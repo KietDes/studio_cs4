@@ -81,7 +81,7 @@ function caiDatHeThong() {
   if (!docBang_('hoiDap').length) nhapHoiDapBanDau();
   if (!docBang_('noiDung').length) nhapNoiDungBanDau();
   if (!docBang_('taiKhoan').length) datLaiMatKhauAdmin();
-  henNhac_();
+  lamSau_('nhac');
   Logger.log('Xong. Điền "' + HT_CH[0][1] + '" trong trang Cấu hình rồi triển khai lại Web App.');
 }
 
@@ -125,8 +125,8 @@ function docBang_(k) {
 
 /* Bộ nhớ đệm: 100 người mở trang cùng lúc thì chỉ người đầu đọc Sheet, những người sau đọc bản đã nhớ.
  * Mỗi bảng có một số phiên bản; ghi xong thì đổi số → bản cũ tự bị bỏ. Thao tác ghi luôn đọc lại Sheet (docBang_), không dùng bản nhớ.
- * Sửa tay trên Sheet: onEdit đổi số phiên bản (xoaNhoTheoTrang_); thay đổi do trình kích hoạt thấy chậm nhất sau HT_NHO giây. */
-var HT_NHO = 120, _ban = {}, _nho = {};
+ * Sửa tay trên Sheet: onEdit đổi số phiên bản (xoaNhoTheoTrang_). Hàm tự động (biểu mẫu, email) ghi xong gọi doiPhienBan_. */
+var HT_NHO = 1800, _ban = {}, _nho = {};
 function phienBan_(k) {
   var c = CacheService.getScriptCache(), v = c.get('pb:' + k);
   if (!v) { v = Utilities.getUuid().slice(0, 8); c.put('pb:' + k, v, 21600); }
@@ -321,6 +321,7 @@ function laKho_(u) { return u.nv === true; }
 // việc: [mức quyền (0 người mượn, 1 trực kho, 2 quản trị), hàm, true = trả kèm dữ liệu mới]
 var HT_VIEC = {
   taiLai: [0, function () { return {}; }, true],
+  xuLySau: [0, xuLySau_],
   luuHoSo: [0, luuHoSo_, true],
   doiMatKhau: [0, doiMatKhau_],
   hoiAi: [0, hoiAi_],
@@ -345,6 +346,7 @@ var HT_VIEC = {
   dsNguoiDung: [1, dsNguoiDung_],
   khoaMuon: [1, khoaMuon_],
   layAnh: [1, layAnh_],
+  luuAnhTb: [1, luuAnhTb_, true],
   luuThietBi: [2, luuThietBi_, true],
   gopY: [0, gopY_],
   xacNhanDoc: [0, xacNhanDoc_, true],
@@ -360,6 +362,7 @@ var HT_VIEC = {
 
 function doPost(e) {
   var kq, c = CacheService.getScriptCache();
+  _hang = [];
   try {
     if (!_ch) _ch = nho_('cauHinh', banDoCauHinh_);
     var y = JSON.parse(e.postData.contents);
@@ -389,14 +392,53 @@ function doPost(e) {
     if (!err.nguoiDung) console.error(err.stack || err);
     kq = { loi: err.nguoiDung ? err.message : 'Hệ thống gặp lỗi: ' + err.message, ban: err.ban === true };
   }
+  try { kq.sau = catHang_(kq.duLieu); } catch (err) { console.error('Hàng chờ: ' + err); }
   return ContentService.createTextOutput(JSON.stringify(kq)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------------- VIỆC LÀM SAU: người dùng không phải chờ gửi email, ghi lịch, hẹn giờ ----------------
+ * Trong lúc trả lời trang web, thongBao_ và lamSau_ chỉ bỏ việc vào _hang. catHang_ cất vào Script Properties rồi trả lời ngay;
+ * trang gọi tiếp viec 'xuLySau' ở nền. Trang bị tắt giữa chừng thì lần tải kế tiếp của bất kỳ ai sẽ làm nốt (kq.sau = true).
+ * Chạy ngoài doPost (trình kích hoạt, trình chỉnh sửa) thì _hang = null và mọi việc làm ngay như trước. */
+var _hang = null, HT_SAU = { nhac: function () { henNhac_(); }, lich: function (ma) { dongBoLich_([ma]); }, hen: function () { henLanChayTiep_(); }, thu: function (t) { guiThu_(t[0], t[1], t[2], t[3]); } };
+function lamSau_(loai, gt) {
+  if (_hang) { if (!_hang.some(function (x) { return x[0] === loai && loai !== 'thu' && x[1] === gt; })) _hang.push([loai, gt]); }
+  else HT_SAU[loai](gt);
+}
+function catHang_(coDuLieu) {
+  var ds = _hang; _hang = null;
+  var p = PropertiesService.getScriptProperties();
+  if (!ds || !ds.length) return coDuLieu ? !!p.getProperty('sau') : undefined;
+  var o = { sau: '1' }, k = 'sau:' + Date.now() + ':' + Utilities.getUuid().slice(0, 6) + ':', con = [];
+  ds.forEach(function (x, i) { var s = JSON.stringify(x); if (s.length > 4000) con.push(x); else o[k + ('0' + i).slice(-2)] = s; });
+  p.setProperties(o);
+  con.forEach(function (x) { HT_SAU[x[0]](x[1]); });   // thư dài quá một ô nhớ: gửi luôn
+  return true;
+}
+/** Lấy hết việc ra khỏi hàng (có khóa để hai người gọi cùng lúc không gửi trùng), rồi mới làm. */
+function xuLySau_() {
+  _hang = null;
+  var p = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(), ds = [], da = {};
+  if (!p.getProperty('sau')) return { so: 0 };
+  if (!lock.tryLock(10000)) return { so: 0 };
+  try {
+    p.deleteProperty('sau');   // xóa cờ trước khi đọc: việc cất thêm đúng lúc này vẫn giữ được cờ mới
+    var o = p.getProperties();
+    Object.keys(o).filter(function (k) { return k.indexOf('sau:') === 0; }).sort().forEach(function (k) { ds.push(JSON.parse(o[k])); p.deleteProperty(k); });
+  } finally { lock.releaseLock(); }
+  ds.forEach(function (x) {
+    var k = x[0] + '|' + x[1];
+    if (x[0] !== 'thu') { if (da[k]) return; da[k] = 1; }
+    try { HT_SAU[x[0]](x[1]); } catch (err) { console.error('Việc sau ' + k.slice(0, 120) + ': ' + err); }
+  });
+  return { so: ds.length };
 }
 
 /** Toàn bộ dữ liệu trang cần sau khi đăng nhập hoặc sau mỗi thao tác. */
 function duLieu_(u) {
   var cfg = cfgHT_(), kho = laKho_(u), bay = new Date(), toi = xuat_(u);
   if (u.phaiDoi) return { toi: toi };
-  var phieu = docNhanh_('phieu'), phong = docPhongNhanh_();
+  var phieu = docNhanh_('phieu'), phong = docPhongNhanh_(), giu = demGiu_(phieu), dauTuan = new Date(bay.getTime() - 7 * 864e5).setHours(0, 0, 0, 0);
   if (!kho) toi.daDoc = !!daDoc_()[u.maSo];
   toi.kho = kho; toi.quanTri = u.quyen === HT_QUYEN.QT;
   var kq = {
@@ -411,11 +453,14 @@ function duLieu_(u) {
     noiDung: noiDungCongKhai_(),
     thietBi: docNhanh_('thietBi').filter(function (t) { return kho || t.trangThai !== HT_TB.NGUNG; }).map(function (t) {
       var o = xuat_(t);
-      o.dangMuon = dangNgoaiKho_(phieu, t.ma);
-      o.ranh = soRanh_(t, phieu, bay, new Date(bay.getTime() + 60000));
+      var g = giu[t.ma] || { muon: 0, giu: 0, ve: null };
+      o.dangMuon = g.muon;
+      o.ranh = t.trangThai === HT_TB.SAN ? Math.max(0, t.soLuong - t.ngung - g.giu) : 0;
+      if (!o.ranh && g.ve > bay.getTime()) o.ve = g.ve;
       if (!kho) { delete o.ghiChu; delete o.maCu; }
       return o;
     }),
+    lich: { tu: dauTuan, den: dauTuan + 42 * 864e5, ds: lichPhong_(u, { tu: dauTuan, den: dauTuan + 42 * 864e5 }).lich },
     cuaToi: kho ? { phieu: [], phong: [] } : {
       phieu: phieu.filter(function (p) { return p.email.toLowerCase() === u.email; }).slice(-150).map(xuat_),
       phong: phong.filter(function (p) { return p.email === u.email; }).slice(-80)
@@ -426,13 +471,36 @@ function duLieu_(u) {
     kq.quanLy = {
       phieu: phieu.filter(function (p) { return p.trangThai === HT_TT.CHO || p.trangThai === HT_TT.DUYET || p.trangThai === HT_TT.MUON; }).map(xuat_),
       phong: phong.filter(function (p) { return p.tra >= tuNgay || p.trangThai === 'Đang sử dụng'; }),
-      suCo: docNhanh_('suCo').filter(function (s) { return s.trangThai !== 'Đã xử lý' || s.lucXong && s.lucXong.getTime() > bay.getTime() - 30 * 864e5; }).map(xuat_)
+      suCo: docNhanh_('suCo').filter(function (s) { return s.trangThai !== 'Đã xử lý' || s.lucXong && s.lucXong.getTime() > bay.getTime() - 30 * 864e5; }).map(xuat_),
+      thongKe: thongKe_(phieu, phong, bay)
     };
   }
   if (toi.quanTri) { kq.hoiDap = docNhanh_('hoiDap').map(xuat_); kq.noiDungGoc = docNhanh_('noiDung').map(xuat_); }
   if (toi.quanTri) kq.gopY = docNhanh_('gopY').slice(-300).map(xuat_);
   if (toi.quanTri) kq.cauHinhDayDu = HT_CH.map(function (x) { return { khoa: x[0], nhan: x[1], giaTri: cfg[x[0]] }; });
   return kq;
+}
+
+/** Số liệu cho trang Tổng quan: 14 ngày gần nhất và thiết bị mượn nhiều trong 90 ngày. */
+function thongKe_(phieu, phong, bay) {
+  var ngay = [], vt = {}, top = {}, gan = [];
+  for (var i = 13; i >= 0; i--) { var d = ngayKey_(new Date(bay.getTime() - i * 864e5)); vt[d] = ngay.length; ngay.push({ ngay: d, tb: 0, ph: 0 }); }
+  var tu = bay.getTime() - 15 * 864e5, tu90 = bay.getTime() - 90 * 864e5;
+  phieu.forEach(function (p) {
+    var luc = p.lucGiao || p.nhan;
+    if (!luc || p.trangThai !== HT_TT.MUON && p.trangThai !== HT_TT.TRA) return;
+    var t = luc.getTime();
+    if (t > tu90) top[p.tenTb] = (top[p.tenTb] || 0) + p.soLuong;
+    if (t > tu) { var k = ngayKey_(luc); if (k in vt) ngay[vt[k]].tb += p.soLuong; }
+    if (p.lucGiao && t > tu) gan.push({ luc: t, viec: 'giao', ten: p.hoTen, gi: p.tenTb, ma: p.phieu });
+    if (p.lucTra && p.lucTra.getTime() > tu) gan.push({ luc: p.lucTra.getTime(), viec: 'tra', ten: p.hoTen, gi: p.tenTb, ma: p.phieu });
+  });
+  phong.forEach(function (p) {
+    if (p.muon < tu || p.muon > bay.getTime() || !giuPhong_(p)) return;
+    var k = ngayKey_(new Date(p.muon)); if (k in vt) ngay[vt[k]].ph++;
+    if (p.lucNhan) gan.push({ luc: p.lucNhan, viec: 'phong', ten: p.hoTen, gi: 'Studio CS4', ma: p.ma });
+  });
+  return { ngay: ngay, top: Object.keys(top).map(function (k) { return [k, top[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5), gan: gan.sort(function (a, b) { return b.luc - a.luc; }).slice(0, 7) };
 }
 
 /* ---------------- NGƯỜI DÙNG ---------------- */
@@ -487,26 +555,26 @@ function luuCauHinh_(u, y) {
 function dangNgoaiKho_(phieu, ma) {
   return phieu.reduce(function (s, p) { return s + (p.maTb === ma && p.trangThai === HT_TT.MUON ? p.soLuong : 0); }, 0);
 }
-/** Số lượng còn trống suốt khoảng [tu, den): trừ đỉnh số đang giữ chỗ. Máy đang mượn quá hạn coi như chưa biết ngày về. */
-function soRanh_(t, phieu, tu, den, boPhieu) {
-  if (t.trangThai !== HT_TB.SAN) return 0;
-  var bay = Date.now(), a = tu.getTime(), b = den.getTime();
-  var giu = phieu.filter(function (p) {
-    return p.maTb === t.ma && p.phieu !== boPhieu && p.nhan && p.han && (p.trangThai === HT_TT.CHO || p.trangThai === HT_TT.DUYET || p.trangThai === HT_TT.MUON);
-  }).map(function (p) {
-    var muon = p.trangThai === HT_TT.MUON;
-    return { a: muon && p.lucGiao ? Math.min(p.lucGiao.getTime(), p.nhan.getTime()) : p.nhan.getTime(), b: muon && p.han.getTime() < bay ? Infinity : p.han.getTime(), n: p.soLuong };
-  }).filter(function (x) { return x.a < b && x.b > a; });
-  var dinh = 0;
-  giu.map(function (x) { return Math.max(x.a, a); }).forEach(function (m) {
-    dinh = Math.max(dinh, giu.reduce(function (s, x) { return s + (x.a <= m && x.b > m ? x.n : 0); }, 0));
+/** Đếm số cái đang được giữ của từng thiết bị. Có phiếu là trừ ngay, ghi nhận trả mới cộng lại.
+ *  Phiếu chờ duyệt, đã duyệt mà không ai đến nhận thì tự nhả khi qua hạn trả. ve = lúc sớm nhất có máy về. */
+function demGiu_(phieu) {
+  var bay = Date.now(), kq = {};
+  phieu.forEach(function (p) {
+    var muon = p.trangThai === HT_TT.MUON, han = p.han ? p.han.getTime() : 0;
+    if (!muon && !((p.trangThai === HT_TT.CHO || p.trangThai === HT_TT.DUYET) && han > bay)) return;
+    var g = kq[p.maTb] = kq[p.maTb] || { muon: 0, giu: 0, ve: null };
+    g.giu += p.soLuong; if (muon) g.muon += p.soLuong;
+    if (han > bay && (g.ve === null || han < g.ve)) g.ve = han;
   });
-  return Math.max(0, t.soLuong - t.ngung - dinh);
+  return kq;
+}
+function soRanh_(t, phieu) {
+  return t.trangThai === HT_TB.SAN ? Math.max(0, t.soLuong - t.ngung - (demGiu_(phieu)[t.ma] || { giu: 0 }).giu) : 0;
 }
 function conTrong_(u, y) {
   var tu = ngay_(y.nhan, 'giờ nhận'), den = ngay_(y.han, 'hạn trả'), phieu = docNhanh_('phieu'), kq = {};
   if (den <= tu) loi_('Hạn trả phải sau giờ nhận.');
-  docNhanh_('thietBi').forEach(function (t) { kq[t.ma] = soRanh_(t, phieu, tu, den); });
+  docNhanh_('thietBi').forEach(function (t) { kq[t.ma] = soRanh_(t, phieu); });
   return { ranh: kq };
 }
 
@@ -545,8 +613,8 @@ function taoPhieu_(u, y) {
 
     var tb = docBang_('thietBi'), phieu = docBang_('phieu'), tong = 0;
     var mon = ma.map(function (m) {
-      var t = tim_(tb, 'ma', m, 'thiết bị ' + m), r = soRanh_(t, phieu, nhan, han);
-      if (r < gop[m]) loi_(t.ten + (r ? ' chỉ còn ' + r : ' đã hết') + ' trong khoảng thời gian này.');
+      var t = tim_(tb, 'ma', m, 'thiết bị ' + m), r = soRanh_(t, phieu);
+      if (r < gop[m]) loi_(t.ten + (r ? ' chỉ còn ' + r + '.' : ' vừa hết. Có người trả thì trang hiện lại.'));
       tong += gop[m];
       return t;
     });
@@ -574,7 +642,7 @@ function taoPhieu_(u, y) {
   baoPhieu_(p.email, cho ? 'Đã nhận phiếu mượn, đang chờ duyệt' : p.trangThai === HT_TT.MUON ? 'Đã giao thiết bị' : 'Phiếu mượn thiết bị đã được duyệt', kq,
     cho ? 'Phiếu cần quản lý duyệt: ' + p.lyDoDuyet + '. Bạn sẽ nhận email khi có kết quả.' : p.trangThai === HT_TT.MUON ? 'Vui lòng giữ gìn và trả đúng hạn.' : 'Đến nhận đúng giờ và mang theo thẻ sinh viên hoặc thẻ cán bộ.');
   if (!taiQuay) dsEmail_(cfg.mailKho).forEach(function (q) { baoPhieu_(q, cho ? '[Quản lý] Phiếu mượn cần duyệt' : '[Quản lý] Phiếu mượn mới', kq, cho ? 'Lý do cần duyệt: ' + p.lyDoDuyet + '.' : 'Phiếu đúng quy định, hệ thống đã tự duyệt.'); });
-  if (p.trangThai === HT_TT.MUON) henNhac_();
+  if (p.trangThai === HT_TT.MUON) lamSau_('nhac');
   return { phieu: p.phieu, trangThai: p.trangThai, lyDoDuyet: p.lyDoDuyet };
 }
 
@@ -637,7 +705,7 @@ function giao_(u, y) {
     return ds;
   });
   baoPhieu_(ds[0].email, 'Đã giao thiết bị', ds, 'Vui lòng giữ gìn và trả đúng hạn.' + (ds[0].ghiChuGiao ? ' Ghi chú khi giao: ' + ds[0].ghiChuGiao : ''));
-  henNhac_();
+  lamSau_('nhac');
 }
 
 /** y.mon = [{ id, tinhTrang, ghiChu }], y.anh = [base64 JPEG]. Trả từng phần được: chỉ gửi những dòng nhận lại. */
@@ -669,7 +737,7 @@ function nhanLai_(u, y) {
     return ds;
   });
   baoPhieu_(ds[0].email, 'Đã nhận lại thiết bị', ds, 'Tình trạng: ' + ds.map(function (p) { return p.tenTb + ' – ' + p.tinhTrangTra; }).join('; ') + '. Cảm ơn bạn.');
-  henNhac_();
+  lamSau_('nhac');
 }
 
 function xinGiaHan_(u, y) {
@@ -688,20 +756,12 @@ function duyetGiaHan_(u, y) {
   var ds = voiKhoa_(function () {
     var ds = dongPhieu_(y.phieu, [HT_TT.MUON]).filter(function (p) { return p.giaHan; });
     if (!ds.length) loi_('Phiếu này không có yêu cầu gia hạn.');
-    if (y.dongY) {
-      var tb = docBang_('thietBi'), phieu = docBang_('phieu');
-      ds.forEach(function (p) {
-        var t = tim_(tb, 'ma', p.maTb, 'thiết bị ' + p.tenTb);
-        var tu = new Date(Math.max(p.han.getTime(), Date.now()));
-        if (p.giaHan > tu && t.trangThai === HT_TB.SAN && soRanh_(t, phieu, tu, p.giaHan, p.phieu) < p.soLuong) loi_(p.tenTb + ' đã có người đặt trong thời gian gia hạn.');
-      });
-    }
     ds.forEach(function (p) { if (y.dongY) { p.han = p.giaHan; p.nhacTruoc = null; p.soNhac = 0; p.nhacCuoi = null; } p.giaHan = null; luuDong_('phieu', p); });
     nhatKy_(u, y.dongY ? 'Đồng ý gia hạn' : 'Không gia hạn', y.phieu, dinhDangGio_(ds[0].han));
     return ds;
   });
   baoPhieu_(ds[0].email, y.dongY ? 'Đã gia hạn mượn thiết bị' : 'Không gia hạn được', ds, y.dongY ? 'Hạn trả mới: ' + dinhDangGio_(ds[0].han) + '.' : 'Vui lòng trả đúng hạn ' + dinhDangGio_(ds[0].han) + '.');
-  henNhac_();
+  lamSau_('nhac');
 }
 
 /* ---------------- NHẮC TRẢ (chỉ hẹn giờ khi có máy đang mượn) ---------------- */
@@ -713,7 +773,7 @@ function nhacTra_(u, y) {
     else nhacTre_(ds);
     nhatKy_(u, 'Nhắc trả', y.phieu);
   });
-  henNhac_();
+  lamSau_('nhac');
 }
 function nhacTre_(ds) {
   var max = so_(cfgHT_().soNhacKhoa, 2), n = ds[0].soNhac + 1, khoa = n >= max;
@@ -771,6 +831,9 @@ var HT_KENH = {
   }
 };
 function thongBao_(toi, tieuDe, html, chu) {
+  lamSau_('thu', [toi, tieuDe, html, chu]);
+}
+function guiThu_(toi, tieuDe, html, chu) {
   String(cfgHT_().kenh).split(',').forEach(function (k) {
     var f = HT_KENH[k.trim()];
     if (f) try { f(toi, tieuDe, html, chu); } catch (err) { console.error('Thông báo ' + k + ' → ' + toi + ': ' + err); }
@@ -851,6 +914,23 @@ function xuLySuCo_(u, y) {
     nhatKy_(u, 'Xử lý sự cố', s.ma, s.trangThai + (s.ketQua ? ': ' + s.ketQua : ''));
   });
 }
+/** Ảnh giới thiệu thiết bị: để ai có link cũng xem được, vì hiện trên trang mượn. Khác ảnh khi trả (giữ riêng tư). */
+function luuAnhTb_(u, y) {
+  var ma = String(y.ma || ''), link = '';
+  tim_(docNhanh_('thietBi'), 'ma', ma, 'thiết bị');
+  if (y.anh) {
+    var b = String(y.anh);
+    if (b.length > 3e6) loi_('Ảnh quá lớn.');
+    var f = thuMucDuLieu_('anh-thiet-bi').createFile(Utilities.newBlob(Utilities.base64Decode(b), 'image/jpeg', ma + '_' + Utilities.formatDate(new Date(), HT_TZ, 'yyyyMMdd-HHmm') + '.jpg'));
+    try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) { loi_('Thư mục Drive không cho phép chia sẻ ảnh. Liên hệ chủ thư mục.'); }
+    link = 'https://lh3.googleusercontent.com/d/' + f.getId();
+  }
+  voiKhoa_(function () {
+    var t = tim_(docBang_('thietBi'), 'ma', ma, 'thiết bị');
+    t.anh = link; luuDong_('thietBi', t);
+    nhatKy_(u, link ? 'Đổi ảnh thiết bị' : 'Bỏ ảnh thiết bị', ma, t.ten);
+  });
+}
 function luuThietBi_(u, y) {
   var x = y.tb || {}, ten = chu_(x.ten, 150);
   if (!ten) loi_('Vui lòng ghi tên thiết bị.');
@@ -861,7 +941,7 @@ function luuThietBi_(u, y) {
     t.ngung = Math.min(t.soLuong, Math.max(0, Math.floor(Number(x.ngung) || 0)));
     t.trangThai = [HT_TB.SAN, HT_TB.CODINH, HT_TB.NGUNG].indexOf(x.trangThai) >= 0 ? x.trangThai : HT_TB.SAN;
     t.maTaiSan = chu_(x.maTaiSan, 60); t.donVi = chu_(x.donVi, 60); t.viTri = chu_(x.viTri, 60); t.ghiChu = chu_(x.ghiChu, 300);
-    t.anh = /^https:\/\//.test(x.anh || '') ? String(x.anh).slice(0, 500) : '';
+    if (x.anh !== undefined) t.anh = /^https:\/\//.test(x.anh) ? String(x.anh).slice(0, 500) : '';
     if (dangNgoaiKho_(docBang_('phieu'), t.ma) > t.soLuong - t.ngung) loi_('Số lượng nhỏ hơn số đang cho mượn.');
     if (t._dong) luuDong_('thietBi', t); else themDong_('thietBi', [t]);
     nhatKy_(u, 'Lưu thiết bị', t.ma, t.ten);
@@ -1087,7 +1167,7 @@ function docPhong_() {
     var t = td[r[C.maLuot]] || {}, tt = r[C.tinhTrang];
     return { ma: String(r[C.maLuot]), hoTen: String(r[C.ten]), maSo: String(r[C.ma]), email: String(r[C.email]).toLowerCase(), donVi: String(r[C.donVi]), sdt: String(r[C.sdt]),
       muon: ms(r[C.muon]), tra: ms(r[C.tra]), lyDo: String(r[C.lyDo]), tinhTrang: String(tt), diem: r[C.diem] || '',
-      trangThai: tt === TT.HUY ? 'Đã hủy' : khongGiuCho_(tt) ? 'Bị từ chối' : t.lucTra || tt === TT.XONG ? 'Đã trả' : t.lucNhan ? 'Đang sử dụng' : 'Đã đăng ký',
+      trangThai: tt === TT.HUY ? 'Đã hủy' : khongGiuCho_(tt) ? 'Bị từ chối' : t.lucTra || tt === TT.XONG ? 'Đã trả' : t.lucNhan ? 'Đang sử dụng' : r[C.tra].getTime() < Date.now() - 432e5 ? 'Đã qua giờ' : 'Đã đăng ký',
       lucNhan: ms(t.lucNhan), nguoiGiao: t.nguoiGiao || '', ghiChuNhan: t.ghiChuNhan || '', lucTra: ms(t.lucTra), nguoiNhan: t.nguoiNhan || '',
       tinhTrangTra: t.tinhTrang || '', ghiChuTra: t.ghiChuTra || '', anhTra: t.anhTra || '' };
   });
@@ -1140,8 +1220,7 @@ function huyPhong_(u, y) {
     _ban.phong = 1;
     nhatKy_(u, 'Hủy mượn phòng', y.ma, chu_(y.lyDo, 200));
   });
-  try { dongBoLich_([y.ma]); } catch (err) { console.error('Lịch: ' + err); }
-  try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
+  lamSau_('lich', y.ma); lamSau_('hen');
   if (p.email !== u.email) {
     var ly = chu_(y.lyDo, 200) || 'Liên hệ quản lý để biết thêm.';
     thongBao_(p.email, 'Lượt mượn phòng Studio đã bị hủy · ' + p.ma, '<p>Lượt mượn phòng Studio ' + esc_(p.ma) + ' (' + dinhDangGio_(new Date(p.muon)) + ') đã bị hủy.</p><p>Lý do: ' + esc_(ly) + '</p>', 'Lượt ' + p.ma + ' đã bị hủy. Lý do: ' + ly);

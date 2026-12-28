@@ -1,6 +1,7 @@
 /* Vẽ phần hướng dẫn, nội quy, hỏi đáp. Dùng chung cho trang giới thiệu và trang mượn.
  * Dữ liệu: máy chủ trả về (sửa trong admin › Nội dung); chưa có thì dùng noi-dung-goc.js.
- * Mỗi ý viết "câu ngắn || nguyên văn": trang hiện câu ngắn, bấm vào thẻ mới mở nguyên văn. */
+ * Mỗi ý viết "câu ngắn || nguyên văn". Các bước: câu ngắn là tên bước, nguyên văn là lời giải thích.
+ * Nội quy: chỉ hiện câu ngắn, bấm vào từng điều để đọc nguyên văn. Không bao giờ hiện hai bản cùng lúc ở hai nơi. */
 window.NoiDung = (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const boDau = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -18,33 +19,40 @@ window.NoiDung = (() => {
   // Chọn hình theo chữ trong tiêu đề, để mục mới thêm trong admin cũng có hình
   const doan = (s, ds, k) => { s = boDau(s); return (ds.find(x => x[0].test(s)) || [0, k])[1]; };
   const H_MUC = [[/vi pham/, 'phat'], [/chup/, 'anh'], [/vo cuc/, 'phong'], [/tu do/, 'tu'], [/phong nen|treo/, 'cuon'], [/ghe/, 'ghe'], [/ve sinh/, 'sach'], [/dien|chay/, 'dien'], [/thiet bi trong/, 'loa'], [/giu cho|huy/, 'lich'], [/khi tra|cuoi/, 'tra'], [/nhan|su dung/, 'may'], [/thoi gian/, 'gio'], [/buoi/, 'nguoi']];
-  const H_BUOC = [[/chup|hinh/, 'anh'], [/gio/, 'lich'], [/ghi|noi dung/, 'but'], [/email/, 'thu'], [/duyet|gui/, 'duyet'], [/the /, 'the'], [/thiet bi|may/, 'may']];
   const H_TAB = [[/noi quy/, 'phat'], [/thiet bi/, 'may'], [/studio/, 'phong'], [/giang vien/, 'nguoi'], [/hoi/, 'hoi']];
   const tach = y => { const i = y.indexOf('||'); return i < 0 ? { n: y, d: y } : { n: y.slice(0, i).trim(), d: y.slice(i + 2).trim() || y.slice(0, i).trim() }; };
   const goc = () => {
     const g = window.NOI_DUNG_GOC, t = s => s.replace(/\{(\w+)\}/g, (m, k) => g.so[k] ?? m);
     return { muc: g.muc.map(r => ({ phan: r[0], tieuDe: r[1], y: r[2].map(t), nhan: r[3] || '' })), hoiDap: g.hoiDap.map(r => ({ cauHoi: r[0], traLoi: t(r[1]) })), so: g.so };
   };
-  const nguyenVan = (m, dau) => { const the = m.phan === NQ && m.y.length > 1 || /^Các bước$/.test(m.tieuDe) ? 'ol' : 'ul'; return `<${the}${the === 'ol' && dau > 1 ? ` start="${dau}"` : ''}>${m.y.map(y => `<li>${e(tach(y).d)}</li>`).join('')}</${the}>`; };
-  const muc = (m, dau, mo) => {
-    const ys = m.y.map(tach);
-    if (/^Các bước$/.test(m.tieuDe)) return `<details class="ndB"${mo ? ' open' : ''}><summary aria-label="${e(m.phan)}: các bước, bấm để xem đầy đủ"><ol>${ys.map(y => `<li>${hinh(doan(y.n, H_BUOC, 'duyet'))}<b>${e(y.n)}</b></li>`).join('')}</ol></summary>${nguyenVan(m, 1)}</details>`;
-    if (ys.length > 1 && ys.every(y => y.n.includes('|'))) return `<details class="ndS"${mo ? ' open' : ''}><summary aria-label="${e(m.tieuDe)}, bấm để xem đầy đủ"><ul>${ys.map(y => { const [a, b] = y.n.split('|'); return `<li><b>${e(a.trim())}</b><span>${e(b.trim())}</span></li>`; }).join('')}</ul></summary>${nguyenVan(m, 1)}</details>`;
-    const phat = /vi phạm/i.test(m.tieuDe);
-    return `<details class="ndM${phat ? ' phat' : ''}"${mo ? ' open' : ''}><summary>${hinh(doan(m.tieuDe, H_MUC, 'duyet'))}<div><h3>${e(m.tieuDe)}${m.nhan ? `<span class="ndN">${e(m.nhan)}</span>` : ''}</h3><ul class="ndY">${ys.map(y => `<li${/^không/i.test(y.n) ? ' class="cam"' : /bồi thường|khóa mượn|tính cho/i.test(y.n) ? ' class="luu"' : ''}>${e(y.n)}</li>`).join('')}</ul></div></summary>${nguyenVan(m, dau)}</details>`;
+  const cau = (t, d) => t.replace(/[.\s]+$/, '') === d.replace(/[.\s]+$/, '');
+  /** Các bước: một cột dọc, đọc từ trên xuống như chỉ đường. */
+  const buoc = ys => `<ol class="ndB">${ys.map(y => `<li><b>${e(y.n)}</b>${cau(y.n, y.d) ? '' : `<p>${e(y.d)}</p>`}</li>`).join('')}</ol>`;
+  /** Con số cần nhớ. */
+  const so4 = ys => `<ul class="ndS">${ys.map(y => { const [a, b] = y.n.split('|'); return `<li><b>${e(a.trim())}</b><span>${e(b.trim())}</span></li>`; }).join('')}</ul>`;
+  /** Một nhóm điều: hình, tên nhóm, từng điều một dòng; bấm dòng nào mở nguyên văn dòng đó. */
+  const muc = (m, dau, danhSo) => {
+    const ys = m.y.map(tach), dauMuc = `<h3>${hinh(doan(m.tieuDe, H_MUC, 'duyet'))}<span>${e(m.tieuDe)}</span>${m.nhan ? `<em>${e(m.nhan)}</em>` : ''}</h3>`;
+    if (/^Các bước$/.test(m.tieuDe)) return `<section class="ndP">${buoc(ys)}</section>`;
+    if (ys.length > 1 && ys.every(y => y.n.includes('|'))) return `<section class="ndP">${dauMuc}${so4(ys)}</section>`;
+    return `<section class="ndP${/vi phạm/i.test(m.tieuDe) ? ' phat' : ''}">${dauMuc}<ul class="ndD">${ys.map((y, i) => { const lop = /^không/i.test(y.n) ? 'cam' : /bồi thường|khóa mượn|tính cho/i.test(y.n) ? 'luu' : '', dauDong = `<i class="${lop}">${danhSo ? dau + i : ''}</i>`;
+      return cau(y.n, y.d) ? `<li><div>${dauDong}<span>${e(y.n)}</span></div></li>` : `<li><details${het ? ' open' : ''}><summary>${dauDong}<span>${e(y.n)}</span></summary><p>${e(y.d)}</p></details></li>`; }).join('')}</ul></section>`;
   };
   const hoi = (h, mo) => `<details class="ndH"${mo ? ' open' : ''}><summary>${e(h.cauHoi)}</summary><p>${e(h.traLoi)}</p></details>`;
   function than(d) {
     const q = boDau(tim).trim();
     if (q) {
       const m = d.muc.map(x => boDau(x.tieuDe).includes(q) ? x : { ...x, y: x.y.filter(y => boDau(y).includes(q)) }).filter(x => x.y.length), h = d.hoiDap.filter(x => boDau(x.cauHoi + ' ' + x.traLoi).includes(q));
-      return m.length || h.length ? `<div class="ndK">${m.map(x => `<section><h3>${e(x.tieuDe)} <span>${e(x.phan)}</span></h3>${nguyenVan({ ...x, phan: '', tieuDe: '' }, 1)}</section>`).join('')}</div>${h.map(x => hoi(x, true)).join('')}` : `<p class="ndT">Không tìm thấy “${e(tim)}”. Thử từ ngắn hơn, hoặc nhắn Zalo cho quản lý.</p>`;
+      return m.length || h.length ? m.map(x => `<section class="ndP"><h3>${hinh(doan(x.tieuDe, H_MUC, 'duyet'))}<span>${e(x.tieuDe)}</span><em>${e(x.phan)}</em></h3><ul class="ndD">${x.y.map(y => `<li><div><i></i><span>${e(tach(y).d)}</span></div></li>`).join('')}</ul></section>`).join('') + h.map(x => hoi(x, true)).join('') : `<p class="ndT">Không tìm thấy “${e(tim)}”. Thử từ ngắn hơn, hoặc nhắn Zalo cho quản lý.</p>`;
     }
     if (phan === HD) return d.hoiDap.map(x => hoi(x)).join('');
-    let so = 1;
-    return `<div class="ndL">${d.muc.filter(x => x.phan === phan).map(x => { const h = muc(x, phan === NQ ? so : 1, het); so += x.y.length; return h; }).join('')}</div>
-      <button type="button" class="ndX" aria-pressed="${het}">${het ? 'Thu gọn' : 'Xem nguyên văn'}</button>`;
+    const ds = d.muc.filter(x => x.phan === phan), nq = phan === NQ; let so = 1;
+    const the = ds.map(x => { const h = muc(x, so, nq && !/vi phạm/i.test(x.tieuDe)); so += x.y.length; return [/vi phạm/i.test(x.tieuDe) ? 0 : 1, h]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]);   // mức xử lý đứng đầu trang
+    return `${phim(phan)}<div class="ndL${nq ? ' ndNq' : ''}">${the.join('')}</div>${/<details/.test(the.join('')) ? `<button type="button" class="ndX" aria-pressed="${het}">${het ? 'Thu gọn' : 'Mở nguyên văn tất cả'}</button>` : ''}`;
   }
+  /* Video hướng dẫn: một file, mỗi phần bắt đầu ở một giây khác nhau. Chưa có video thì để trống. */
+  const VIDEO = null;
+  const phim = p => VIDEO && p in VIDEO.moc ? `<figure class="ndV"><video controls playsinline preload="none" poster="${VIDEO.anh}" src="${VIDEO.nguon}#t=${VIDEO.moc[p]}"></video><figcaption>${VIDEO.chu}</figcaption></figure>` : '';
   return {
     goc,
     chon: p => { phan = p; tim = ''; },
@@ -53,9 +61,8 @@ window.NoiDung = (() => {
       const ds = [...new Set(d.muc.map(m => m.phan))].concat(d.hoiDap.length ? HD : []);
       if (!ds.includes(phan)) phan = ds[0];
       const ten = p => p.replace(/^Mượn /, '').replace(/ Studio$/, '').replace(/ phụ trách$/, '').replace(/^./, c => c.toUpperCase());
-      o.innerHTML = `<div class="nd"><div class="ndTab" role="tablist">${ds.map(p => `<button type="button" role="tab" data-p="${e(p)}" aria-label="${e(p)}">${hinh(doan(p, H_TAB, 'duyet'))}<span>${e(ten(p))}</span></button>`).join('')}</div>
-        <div class="ndO" aria-live="polite"></div>
-        <div class="ndC"><input class="ndQ" type="search" placeholder="Tìm nhanh, ví dụ: qua đêm" aria-label="Tìm trong hướng dẫn, nội quy" value="${e(tim)}"><p>Nội quy bản ${e(d.so.phienBan)}, ${e(d.so.ngayBanHanh)}</p></div></div>`;
+      o.innerHTML = `<div class="nd"><div class="ndBen"><input class="ndQ" type="search" placeholder="Tìm nhanh, ví dụ: qua đêm" aria-label="Tìm trong hướng dẫn, nội quy" value="${e(tim)}"><div class="ndTab" role="tablist">${ds.map(p => `<button type="button" role="tab" data-p="${e(p)}" aria-label="${e(p)}">${hinh(doan(p, H_TAB, 'duyet'))}<span>${e(ten(p))}</span></button>`).join('')}</div></div>
+        <div class="ndO" aria-live="polite"></div><p class="ndC">Nội quy bản ${e(d.so.phienBan)}, ${e(d.so.ngayBanHanh)}</p></div>`;
       const veO = () => { o.querySelector('.ndO').innerHTML = than(d); o.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-selected', !tim.trim() && b.dataset.p === phan)); };
       o.oninput = ev => { if (ev.target.classList.contains('ndQ')) { tim = ev.target.value; veO(); } };
       o.onclick = ev => {

@@ -170,6 +170,7 @@ function khiGuiBieuMau(e) {
       trangThai = 'Lỗi: ' + err.message;
     }
     sh.getRange(dong, 8).setValue(trangThai);
+    SpreadsheetApp.flush(); doiPhienBan_('daDoc');
   } finally {
     lock.releaseLock();
   }
@@ -525,7 +526,9 @@ function khiDangKyMuon(e) {
       if (biTrung.length) ghiChu.push('Trùng lịch với ' + biTrung.map(function (r) { return r[C.maLuot] || ('STT ' + r[C.stt]); }).join(', '));
     }
     var dong = last + 1;
-    var maLuot = 'MP-' + ('0000' + (dong - 1)).slice(-4);
+    // Lấy số lớn nhất + 1, không theo số dòng: xóa bớt dòng thì mã mới vẫn không trùng mã cũ
+    var soMa = last < 2 ? 0 : sh.getRange(2, C.maLuot + 1, last - 1, 1).getValues().reduce(function (m, r) { return Math.max(m, Number(String(r[0]).replace(/^MP-/, '')) || 0); }, 0);
+    var maLuot = 'MP-' + ('0000' + (soMa + 1)).slice(-4);
     var hang = [];
     hang[C.stt] = dong - 1; hang[C.tg] = e.response.getTimestamp(); hang[C.ten] = hoTen; hang[C.ma] = ma; hang[C.email] = email;
     hang[C.donVi] = donVi; hang[C.sdt] = sdt; hang[C.muon] = muon || ''; hang[C.tra] = tra || ''; hang[C.gio] = soGio;
@@ -533,6 +536,7 @@ function khiDangKyMuon(e) {
     hang[C.tinhTrang] = saiGio ? TT.SAI : biTrung.length ? TT.TRUNG : TT.CHO; hang[C.maLuot] = maLuot; hang[C.ks] = ''; hang[C.tgGuiKs] = ''; hang[C.diem] = ''; hang[C.tgKs] = '';
     sh.getRange(dong, 1, 1, COT_MP.length).setValues([hang]);
     SpreadsheetApp.flush(); // ghi xong hẳn rồi mới mở khóa, để đơn gửi cùng lúc thấy được lượt này
+    doiPhienBan_('phong');
   } finally {
     lock.releaseLock();
   }
@@ -543,8 +547,9 @@ function khiDangKyMuon(e) {
     sh.getRange(dong, C.ttMail + 1, 1, 2).setValues([[kq, new Date()]]);
     return { maLuot: maLuot, tinhTrang: hang[C.tinhTrang] };
   }
-  try { dongBoLich_([maLuot]); } catch (err) { console.error('Lịch: ' + err); }
-  try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
+  // Từ trang web: cất lại làm ở nền cho người dùng khỏi chờ. Từ biểu mẫu: làm ngay (xem lamSau_ trong HeThong.gs)
+  try { lamSau_('lich', maLuot); } catch (err) { console.error('Lịch: ' + err); }
+  try { lamSau_('hen'); } catch (err) { console.error('Hẹn giờ: ' + err); }
   return { maLuot: maLuot, tinhTrang: hang[C.tinhTrang] }; // trang quản lý (HeThong.gs) dùng kết quả này
 }
 
@@ -599,6 +604,7 @@ function guiEmailMuonDinhKy() {
       }
     });
   } finally {
+    SpreadsheetApp.flush(); doiPhienBan_('phong');
     try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
     lock.releaseLock();
   }
@@ -643,6 +649,7 @@ function khiTraLoiKhaoSat(e) {
     for (var k = 0; k < KS_HANG_MUC.length; k++) hangKs.push(luoi[k] || '');
     hangKs.push(tl[KS.suCo] || '', tl[KS.gopY] || '');
     ks.appendRow(hangKs);
+    SpreadsheetApp.flush(); doiPhienBan_('phong');
   } finally {
     lock.releaseLock();
   }
@@ -1249,6 +1256,7 @@ function khiSuaMuonPhong(e) {
       if (ma.length) dongBoLich_(ma);
     }
     if (cham(COT_HEN)) henLanChayTiep_();
+    SpreadsheetApp.flush(); doiPhienBan_('phong');
   } catch (err) { console.error(err); }
 }
 
