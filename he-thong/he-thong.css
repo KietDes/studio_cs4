@@ -81,7 +81,7 @@ main{padding:18px 16px calc(var(--duoi) + 84px);width:100%}
 .nutPhim svg{width:26px;height:26px;padding:5px;border-radius:50%;background:rgba(21,42,112,.55)}
 .chao{position:relative;overflow:hidden;margin:-18px -16px 0;padding:26px 16px 20px;color:#fff;background:linear-gradient(200deg,#2A50AE,#152A70 72%)}
 .chao>*{position:relative}
-.chao .canh3d{position:absolute;inset:0 0 auto auto;width:64%;height:168px;-webkit-mask:linear-gradient(90deg,transparent,#000 42%),linear-gradient(#000 60%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 42%),linear-gradient(#000 60%,transparent);mask-composite:intersect}
+.chao .canh3d{position:absolute;inset:0 0 auto auto;width:60%;height:168px;-webkit-mask:linear-gradient(90deg,transparent 8%,#000 55%),linear-gradient(#000 38%,transparent 66%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent 8%,#000 55%),linear-gradient(#000 38%,transparent 66%);mask-composite:intersect}
 .chao h1{font-size:30px;padding-top:34px}
 .chao p{margin-top:4px;color:#fff}
 .chaoNut{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
@@ -310,7 +310,7 @@ dialog img:not(.anh img){max-width:100%;border-radius:10px;display:block;margin-
 
 /* ---------- đăng nhập, đang tải ---------- */
 .cong{min-height:100dvh;display:flex;flex-direction:column;background:var(--paper)}
-.congAnh{position:relative;height:42dvh;background:#26479F}
+.congAnh{position:relative;height:36dvh;background:#26479F}
 .vao{width:100%;max-width:460px;margin:0 auto;padding:28px 20px 90px}
 .cong .vao{position:relative;margin-top:-28px;border-radius:26px 26px 0 0;background:var(--paper)}
 .vao .logo,.vao>img{height:56px;margin-bottom:22px;display:block}
