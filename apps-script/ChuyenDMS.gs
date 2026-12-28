@@ -150,3 +150,41 @@ function ganAnhThietBi() {
   });
   Logger.log(JSON.stringify({ soFile: Object.keys(tep).length, daGan: xong, daCoAnh: bo, khongKhop: loi, chuaCoAnh: docBang_('thietBi').filter(function (t) { return !t.anh; }).map(function (t) { return t.ma + ' ' + t.ten; }) }));
 }
+
+/** Chạy một lần: thống nhất tên "Phim trường Lạc Hồng" trong Nội dung, Hỏi đáp, trang bìa, địa điểm, biểu mẫu và lịch. Chữ gốc ghi vào "Nhật ký" trước khi sửa. */
+function doiTenPhimTruong() {
+  var doi = function (s) {
+    return String(s).replace(/mục Mượn Studio/g, 'mục Phim trường').replace(/Studio ngành \[?Truyền thông\]? Đa phương tiện/g, 'Phim trường [Lạc Hồng]').replace(/Phòng Studio(?: CS4)?/g, 'Phim trường')
+      .replace(/phòng Studio(?: CS4)?/g, 'phim trường').replace(/^Studio(?: CS4)?/, 'Phim trường').replace(/Studio(?: CS4)?/g, 'phim trường');
+  };
+  var kq = voiKhoa_(function () {
+    var ghi = [], bay = new Date(), viec = [];
+    var xem = function (bang, x, cot) {
+      var cu = [], doiRoi = false;
+      cot.forEach(function (c) { var m = doi(x[c]); if (m !== String(x[c])) { cu.push(x[c]); x[c] = m; doiRoi = true; } });
+      if (doiRoi) { ghi.push({ luc: bay, email: 'he-thong', viec: 'Thống nhất tên', doiTuong: bang + ' ' + x.ma, chiTiet: 'Trước: ' + cu.join(' | ') }); viec.push([bang, x]); }
+    };
+    docBang_('noiDung').forEach(function (x) { xem('noiDung', x, ['tieuDe', 'cacY']); });   // cột "phan" là khóa, không đổi
+    docBang_('hoiDap').forEach(function (x) { xem('hoiDap', x, ['cauHoi', 'traLoi']); });
+    var m = banDoCauHinh_(), ch = {};
+    CH_WEB.map(function (x) { return x[1]; }).concat('Địa điểm').forEach(function (k) {
+      if (!m[k] || !/Studio/.test(m[k])) return;
+      ch[k] = k === 'Địa điểm' ? 'Phim trường Lạc Hồng – Cơ sở 4, Đại học Lạc Hồng' : doi(m[k]);
+      ghi.push({ luc: bay, email: 'he-thong', viec: 'Thống nhất tên', doiTuong: 'Cấu hình ' + k, chiTiet: 'Trước: ' + m[k] });
+    });
+    themDong_('nhatKy', ghi);
+    viec.forEach(function (v) { luuDong_(v[0], v[1]); });
+    Object.keys(ch).forEach(function (k) { ghiCauHinh_(k, ch[k]); }); _ban.cauHinh = 1;
+    return { noiDung: viec.length, cauHinh: ch };
+  });
+  var m = banDoCauHinh_();
+  kq.lich = ''; try { var l = CalendarApp.getCalendarById(m['ID lịch Google (tự động)']); if (l && l.getName() !== TEN_LICH) { kq.lich = l.getName(); l.setName(TEN_LICH); } } catch (e) { kq.lich = e.message; }
+  kq.form = [];
+  Object.keys(m).filter(function (k) { return /^ID biểu mẫu/.test(k) && m[k]; }).forEach(function (k) {
+    try { var f = FormApp.openById(m[k]), t = f.getTitle(), n = doi(t); if (n !== t) { f.setTitle(n); kq.form.push(t); } } catch (e) { kq.form.push(k + ': ' + e.message); }
+  });
+  caiDatTheoDoiSheet();
+  lamMoiTrangWeb();
+  Logger.log(JSON.stringify(kq));
+  return kq;
+}

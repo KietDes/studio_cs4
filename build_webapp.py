@@ -1,5 +1,5 @@
 """Tạo webapp.html (bản cho Apps Script) từ index.html: nhúng ảnh trong assets/ thành data URI."""
-import base64, re, pathlib, sys
+import base64, hashlib, re, pathlib, sys
 root = pathlib.Path(__file__).parent
 
 # Bản gốc nội dung dùng cho trang tĩnh, chép từ apps-script/NoiDung.gs để chỉ có một nguồn
@@ -7,6 +7,12 @@ goc = (root / 'apps-script/NoiDung.gs').read_text(encoding='utf-8')
 goc = re.sub(r'^/\*\*.*?\*/\n', '', goc, flags=re.S)
 (root / 'he-thong/noi-dung-goc.js').write_text('/* TỰ TẠO từ apps-script/NoiDung.gs bằng build_webapp.py. Đừng sửa file này. */\n(() => {\n' + goc +
     'window.NOI_DUNG_GOC = { muc: NOI_DUNG_DAU, hoiDap: HOI_DAP_DAU, so: ND_SO_GOC };\n})();\n', encoding='utf-8', newline='\n')
+# Đóng dấu phiên bản vào link JS, CSS: đưa bản mới lên là máy người dùng lấy ngay, không dùng bản cũ còn nhớ
+v = hashlib.sha1(b''.join(f.read_bytes().replace(b'\r\n', b'\n') for f in sorted((root / 'he-thong').iterdir()) if f.suffix in ('.js', '.css'))).hexdigest()[:8]
+for t in ('index.html', 'muon/index.html', 'admin/index.html', 'rieng-tu/index.html'):
+    f = root / t; cu = f.read_text(encoding='utf-8')
+    moi = re.sub(r'((?:src|href)="(?:\.\./)?he-thong/[\w-]+\.(?:js|css))(?:\?v=\w+)?"', r'\1?v=' + v + '"', cu)
+    if moi != cu: f.write_text(moi, encoding='utf-8', newline='\n')
 if '--noi-dung' in sys.argv:
     sys.exit()
 
@@ -14,8 +20,10 @@ if '--noi-dung' in sys.argv:
 html = (root / 'index.html').read_text(encoding='utf-8')
 # Ảnh trình chiếu trong index.html chỉ dành cho GitHub Pages; Web App lấy ảnh từ trang Cấu hình
 # → thay bằng 1 ảnh dự phòng nhỏ để webapp.html không nặng.
+html = re.sub(r'(he-thong/[\w-]+\.(?:js|css))\?v=\w+', r'\1', html)
+html = html.replace('<script src="he-thong/giao-dien.js"></script>\n', '').replace('<span data-gd-cho></span>', '')   # nút sáng/tối, Việt/Anh chỉ có ở bản GitHub Pages
 html = re.sub(r'<!--TRINH-CHIEU-->.*?<!--/TRINH-CHIEU-->',
-              '<img class="on" src="assets/studio-phong-vo-cuc.jpg" alt="Phông vô cực trắng của phòng Studio">',
+              '<img class="on" src="assets/studio-phong-vo-cuc.jpg" alt="Phông vô cực trắng của phim trường">',
               html, flags=re.S)
 def inline(m):
     f = root / m.group(1)

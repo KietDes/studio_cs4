@@ -1,5 +1,5 @@
 /**
- * NỘI DUNG BAN ĐẦU: quy trình, quy định, nội quy, hỏi đáp của cả Studio và thiết bị.
+ * NỘI DUNG BAN ĐẦU: quy trình, quy định, nội quy, hỏi đáp của cả phim trường và thiết bị.
  * Đây là bản gốc để nạp vào trang tính "Nội dung" và "Hỏi đáp" lần đầu. Sau đó sửa trong trang admin, mục Nội dung.
  * Cụm trong { } tự thay bằng số trong Cấu hình, nên đổi quy định ở một chỗ là mọi nơi đổi theo.
  * Đổi file này thì chạy: python build_webapp.py --noi-dung  (tạo lại he-thong/noi-dung-goc.js cho lúc chưa tải được dữ liệu mới)
@@ -10,7 +10,7 @@ var ND_SO_GOC = { toiDaMon: '2', toiDaNgay: '3', gioMo: '8h00', gioDong: '17h00'
 // [phần, tiêu đề, [các ý], nhãn nhấn mạnh]. Mỗi ý viết: câu ngắn hiện trên trang || nguyên văn (email, bản in, trợ lý dùng nguyên văn)
 var NOI_DUNG_DAU = [
   ['Mượn Studio', 'Các bước', [
-    'Chọn giờ trống || Vào mục Mượn Studio, bấm vào giờ trống trên lịch.',
+    'Chọn giờ trống || Vào mục Phim trường, bấm vào giờ trống trên lịch.',
     'Ghi nội dung || Ghi nội dung sử dụng, xác nhận đã đọc nội quy rồi gửi.',
     'Nhận email || Nhận email xác nhận sau 10 đến 30 phút.',
     'Nhận phòng, chụp hình || Đến nhận phòng đúng giờ, chụp hình phòng khi nhận và khi trả.']],
@@ -94,7 +94,7 @@ var HOI_DAP_DAU = [
   ['Muốn mượn thêm ngày thì gia hạn thế nào?', 'Mở mục Lượt của tôi, bấm Xin gia hạn ở phiếu đang mượn và chọn hạn mới. Gửi trước hạn trả. Hạn cũ vẫn áp dụng cho đến khi quản lý đồng ý.'],
   ['Trả trễ hạn thì sao?', 'Hệ thống gửi email nhắc. Sau {soNhacKhoa} lần nhắc mà chưa trả, quyền mượn thiết bị bị khóa. Muốn mở lại, trả thiết bị rồi liên hệ quản lý.'],
   ['Thiết bị bị hỏng hoặc mất thì làm gì?', 'Báo ngay bằng nút Báo sự cố ở mục Lượt của tôi hoặc liên hệ {lienHe}. Không tự sửa.'],
-  ['Làm sao để đăng ký phòng Studio?', 'Mở mục Mượn Studio, bấm vào giờ trống trên lịch, ghi nội dung sử dụng, xác nhận đã đọc nội quy rồi gửi. Giờ còn trống được giữ ngay, email xác nhận gửi sau 10 đến 30 phút.'],
-  ['Hủy lịch Studio hoặc hủy phiếu thế nào?', 'Mở mục Lượt của tôi và bấm Hủy ở lượt cần hủy. Lịch Studio hủy được trước giờ nhận phòng. Phiếu thiết bị hủy được khi chưa nhận máy.'],
+  ['Làm sao để đăng ký phim trường?', 'Mở mục Phim trường, bấm vào giờ trống trên lịch, ghi nội dung sử dụng, xác nhận đã đọc nội quy rồi gửi. Giờ còn trống được giữ ngay, email xác nhận gửi sau 10 đến 30 phút.'],
+  ['Hủy lịch phim trường hoặc hủy phiếu thế nào?', 'Mở mục Lượt của tôi và bấm Hủy ở lượt cần hủy. Lịch phim trường hủy được trước giờ nhận phòng. Phiếu thiết bị hủy được khi chưa nhận máy.'],
   ['Không đăng nhập được thì làm sao?', 'Kiểm tra bạn đang chọn đúng tài khoản Google, thử tải lại trang hoặc mở bằng Chrome. Vẫn không được thì liên hệ {lienHe}.']
 ];

@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng</title>
-<meta name="description" content="Đăng ký mượn phòng Studio và thiết bị – ngành Truyền thông Đa phương tiện, Khoa Công nghệ Thông tin, Đại học Lạc Hồng.">
+<title>Phim trường Lạc Hồng · Mượn phim trường và thiết bị</title>
+<meta name="description" content="Đặt phim trường, mượn máy quay, đèn, micro. Phim trường Lạc Hồng, Khoa Công nghệ Thông tin, Đại học Lạc Hồng.">
+<script src="he-thong/giao-dien.js?v=a2507c89"></script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +15,7 @@
   --bg:#F7F8FC;--paper:#FFFFFF;--ink:#191C28;--muted:#596078;--line:#DFE3EE;
   --red:#203C9E;--red2:#172C78;--gold:#F5C048;--gold2:#C9962F;--navy:#152A70;--navy2:#0E1D50;
   --mint:#CFE8DC;--sky:#D6E4F5;--peach:#F7D9C4;--lilac:#E4DAF2;--butter:#F6E7B4;--rose:#F4D3D6;
+  --nenDau:rgba(247,248,252,.86);--chu:#203C9E;
   --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
 }
 *{box-sizing:border-box}
@@ -39,13 +41,13 @@ p{margin:0}
 .cta.viec{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px;margin:0 auto 14px}
 .viec .btn{flex-direction:column;gap:8px;min-height:116px;padding:16px;border-radius:20px;font-size:18px}
 .viec .btn svg{width:34px;height:34px}
-.cta .nhe{padding:8px;color:var(--red);font-weight:600;text-underline-offset:4px}
+.cta .nhe{padding:8px;color:var(--chu);font-weight:600;text-underline-offset:4px}
 .btn.sm{min-height:40px;padding:0 18px;font-size:14.5px}
 .btn svg{width:18px;height:18px;flex:none}
 .btn:focus-visible,summary:focus-visible,.x:focus-visible,a:focus-visible,.dots button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
 /* ---------- header ---------- */
-header{position:sticky;top:0;z-index:20;background:rgba(247,248,252,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:20;background:var(--nenDau);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:70px}
 header img{height:48px;width:auto}
 nav{display:flex;align-items:center;gap:26px;font-size:14.5px;font-weight:500}
@@ -58,12 +60,12 @@ nav a:not(.btn):hover{color:var(--red)}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;
   background:radial-gradient(600px 300px at 15% 10%,rgba(245,192,72,.22),transparent 70%),
              radial-gradient(520px 320px at 88% 30%,rgba(32,60,158,.12),transparent 70%)}
-.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);
+.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);
   font-size:13.5px;font-weight:500;color:var(--muted)}
 .rec{display:inline-flex;align-items:center;gap:6px;font:700 11px/1 var(--mono);letter-spacing:.08em;color:var(--red)}
 .rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#E0313F;animation:blink 1.2s steps(1) infinite}
 h1{margin:22px auto 18px;max-width:1000px;text-wrap:balance;font-size:clamp(36px,6.2vw,72px);line-height:1.04;font-weight:800;letter-spacing:-.025em}
-h1 .hl{position:relative;white-space:nowrap;color:var(--red)}
+h1 .hl{position:relative;white-space:nowrap;color:var(--chu)}
 h1 .hl::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.04em;height:.22em;background:var(--gold);opacity:.55;z-index:-1;border-radius:4px;
   transform-origin:left;animation:draw 1s .5s cubic-bezier(.6,.1,.2,1) both}
 .lead{max-width:600px;margin:0 auto 30px;color:var(--muted);font-size:17px}
@@ -145,14 +147,19 @@ footer a{color:var(--gold);text-decoration:none}
   .rv{opacity:1;transform:none}
 }
 .noi{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.noi a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;box-shadow:0 6px 18px -8px rgba(21,42,112,.45)}
+.noi a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--paper);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;box-shadow:0 6px 18px -8px rgba(21,42,112,.45)}
 .noi a:hover{border-color:var(--red);color:var(--red)}
 .noi .zalo b{color:#0055CC}
 @media (max-width:1400px){.noi{right:12px;bottom:12px}.noi a{justify-content:center;width:50px;min-height:50px;padding:0;font-size:14px}.noi span{display:none}}
 @media (max-width:640px){.eyebrow{display:none!important}.hero{padding-top:36px!important}}
+[data-nen=toi]{color-scheme:dark;--bg:#0F1320;--paper:#181D2E;--ink:#E9ECF6;--muted:#A6AEC8;--line:#2B3249;--red:#3D5BCF;--red2:#4C6BE0;--chu:#A3B8FF;--nenDau:rgba(15,19,32,.88)}
+[data-nen=toi] header img{content:url(assets/logo-phim-truong-trang.png)}
+[data-nen=toi] .confirm{background:#1E2746}[data-nen=toi] .confirm p{color:#C3C9DC}[data-nen=toi] h1 .hl::after{opacity:.28}[data-nen=toi] .btn.ghost:hover{color:#0F1320}[data-nen=toi] .noi .zalo b{color:#7DB1FF}
+[data-nen=toi] .f2{color:#203C9E}
+@media (max-width:480px){header .wrap{gap:8px;padding:0 14px}header img{height:40px}nav{gap:8px}nav .btn.sm{padding:0 14px}}
 @media print{.noi{display:none}}
 </style>
-<link rel="stylesheet" href="he-thong/noi-dung.css">
+<link rel="stylesheet" href="he-thong/noi-dung.css?v=a2507c89">
 </head>
 <body class="no-js">
 <script>document.body.classList.remove('no-js');</script>
@@ -172,12 +179,13 @@ footer a{color:var(--gold);text-decoration:none}
 
 <header>
   <div class="wrap">
-    <img src="assets/logo-phim-truong.png" alt="Phim Trường Lạc Hồng">
+    <img src="assets/logo-phim-truong.png" alt="Phim trường Lạc Hồng">
     <nav aria-label="Mục chính">
-      <a href="#cach-muon">Mượn Studio</a>
+      <a href="#cach-muon">Mượn phim trường</a>
       <a href="#thiet-bi">Mượn thiết bị</a>
       <a href="#noi-quy">Nội quy</a>
       <a class="btn sm" href="muon/">Vào trang mượn</a>
+      <span data-gd-cho></span>
     </nav>
   </div>
 </header>
@@ -193,21 +201,21 @@ footer a{color:var(--gold);text-decoration:none}
     <span class="float f6" aria-hidden="true"><svg><use href="#i-film"/></svg></span>
     <div class="wrap">
       <span class="eyebrow rv"><span class="rec">REC</span><span data-cfg="dongNho">Khoa Công nghệ Thông tin – Đại học Lạc Hồng</span></span>
-      <h1 id="tieu-de" class="rv" style="--d:.08s" data-cfg="tieuDe" data-hl="2">Studio ngành <span class="hl">Truyền thông</span> Đa phương tiện</h1>
+      <h1 id="tieu-de" class="rv" style="--d:.08s" data-cfg="tieuDe" data-hl="2">Phim trường <span class="hl">Lạc Hồng</span></h1>
       <p class="lead rv" style="--d:.16s" data-cfg="moTa">Đặt phòng quay, mượn máy, trả đúng hẹn.</p>
       <div class="cta viec rv" style="--d:.24s">
-        <a class="btn" href="muon/#muon-studio"><svg aria-hidden="true"><use href="#i-clap"/></svg>Mượn Studio</a>
+        <a class="btn" href="muon/#muon-studio"><svg aria-hidden="true"><use href="#i-clap"/></svg>Mượn phim trường</a>
         <a class="btn gold" href="muon/#muon-thiet-bi"><svg aria-hidden="true"><use href="#i-cam"/></svg>Mượn thiết bị</a>
       </div>
       <div class="cta rv" style="--d:.28s"><a class="nhe" href="#noi-quy">Xem nội quy</a></div>
 
       <div class="stage rv" style="--d:.3s">
-        <span class="tape a" aria-hidden="true">Studio · Cơ sở 4</span>
+        <span class="tape a" aria-hidden="true">Cơ sở 4</span>
         <div class="vf">
-          <div class="screen" id="show" aria-roledescription="carousel" aria-label="Hình ảnh phòng Studio">
-            <!--TRINH-CHIEU--><img class="on" src="assets/trinh-chieu/anh-1.jpg" alt="Hình ảnh phòng Studio 1">
-            <img src="assets/trinh-chieu/anh-2.jpg" alt="Hình ảnh phòng Studio 2" loading="lazy">
-            <img src="assets/trinh-chieu/anh-3.jpg" alt="Hình ảnh phòng Studio 3" loading="lazy"><!--/TRINH-CHIEU-->
+          <div class="screen" id="show" aria-roledescription="carousel" aria-label="Hình ảnh phim trường">
+            <!--TRINH-CHIEU--><img class="on" src="assets/trinh-chieu/anh-1.jpg" alt="Hình ảnh phim trường 1">
+            <img src="assets/trinh-chieu/anh-2.jpg" alt="Hình ảnh phim trường 2" loading="lazy">
+            <img src="assets/trinh-chieu/anh-3.jpg" alt="Hình ảnh phim trường 3" loading="lazy"><!--/TRINH-CHIEU-->
           </div>
           <div class="hud" aria-hidden="true">
             <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="cross"></i>
@@ -228,7 +236,7 @@ footer a{color:var(--gold);text-decoration:none}
       <h2>Mượn thế nào?</h2>
       <div id="oNd"><noscript>Trang cần bật JavaScript để hiện nội dung. Liên hệ 0971 367 503.</noscript></div>
       <div class="confirm">
-        <div><h3>Lần đầu dùng Studio?</h3><p>Xác nhận đã đọc nội quy, chỉ một lần.</p></div>
+        <div><h3>Lần đầu dùng phim trường?</h3><p>Xác nhận đã đọc nội quy, chỉ một lần.</p></div>
         <a class="btn" href="muon/#huong-dan/noi-quy">Xác nhận đã đọc</a>
       </div>
     </div>
@@ -245,8 +253,8 @@ footer a{color:var(--gold);text-decoration:none}
 <div class="noi"><a href="muon/#gop-y" aria-label="Góp ý cho trang"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17h-8l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4zm3 4v1.8h10V8zm0 3.6v1.8h6.5v-1.8z"/></svg><span>Góp ý</span></a><a class="zalo" href="https://zalo.me/0971367503" target="_blank" rel="noopener" aria-label="Liên hệ Zalo 0971 367 503, Thầy Kiệt"><b>Zalo</b><span>Liên hệ quản lý</span></a></div>
 
 <script>window.SLIDES = /*SLIDES*/[]; window.CFG = /*CFG*/{}; window.NOI_DUNG = /*NOIDUNG*/null;</script>
-<script src="he-thong/noi-dung-goc.js"></script>
-<script src="he-thong/noi-dung.js"></script>
+<script src="he-thong/noi-dung-goc.js?v=a2507c89"></script>
+<script src="he-thong/noi-dung.js?v=a2507c89"></script>
 <script>
 {
   /* Bản GitHub Pages không được Apps Script chèn dữ liệu → tự lấy ảnh + chữ trang bìa từ Web App (đọc trang "Cấu hình"). */
@@ -273,7 +281,7 @@ footer a{color:var(--gold);text-decoration:none}
   const trinhChieu = list => {
     list = (list || []).filter(Boolean);
     if (list.length) {
-      show.innerHTML = list.map((u, i) => '<img src="' + String(u).replace(/"/g, '&quot;') + '" alt="Hình ảnh phòng Studio ' + (i + 1) + '"' + (i ? ' loading="lazy"' : ' class="on"') + '>').join('');
+      show.innerHTML = list.map((u, i) => '<img src="' + String(u).replace(/"/g, '&quot;') + '" alt="Hình ảnh phim trường ' + (i + 1) + '"' + (i ? ' loading="lazy"' : ' class="on"') + '>').join('');
     }
     const imgs = [...show.querySelectorAll('img')];
     let cur = 0;

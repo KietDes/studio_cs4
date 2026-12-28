@@ -39,7 +39,7 @@ function caiDat() {
   if (cfg.formId) {
     form = FormApp.openById(cfg.formId);
   } else {
-    form = FormApp.create('Xác nhận đã đọc Nội quy phòng Studio – Khoa CNTT');
+    form = FormApp.create('Xác nhận đã đọc Nội quy phim trường – Khoa CNTT');
     ghiCauHinh_('ID biểu mẫu (tự động)', form.getId());
   }
   dungBieuMau_(form, cfg);
@@ -110,16 +110,16 @@ function taoDanhSach_(ss) {
 
 function dungBieuMau_(form, cfg) {
   var pb = cfg.ma + ' · Phiên bản ' + cfg.phienBan + ' · Ban hành ngày ' + cfg.ngay;
-  form.setTitle('Xác nhận đã đọc Nội quy phòng Studio');
+  form.setTitle('Xác nhận đã đọc Nội quy phim trường');
   form.setDescription(
     'Khoa Công nghệ Thông tin – Đại học Lạc Hồng\n' + pb + '\n\n' +
-    'Vui lòng đọc kỹ bảng Nội quy treo tại phòng Studio trước khi xác nhận. ' +
+    'Vui lòng đọc kỹ bảng Nội quy treo tại phim trường trước khi xác nhận. ' +
     'Sau khi gửi, bạn sẽ nhận email xác nhận kèm toàn văn nội quy đã ban hành.');
   form.setCollectEmail(false);
   form.setLimitOneResponsePerUser(false);
   form.setAllowResponseEdits(false);
   form.setShowLinkToRespondAgain(false);
-  form.setConfirmationMessage('Cảm ơn bạn! Xác nhận đã được ghi nhận. Vui lòng kiểm tra email cá nhân để nhận bản Nội quy phòng Studio (' + pb + ').');
+  form.setConfirmationMessage('Cảm ơn bạn! Xác nhận đã được ghi nhận. Vui lòng kiểm tra email cá nhân để nhận bản Nội quy phim trường (' + pb + ').');
 
   form.getItems().forEach(function (it) { form.deleteItem(it); });
 
@@ -131,7 +131,7 @@ function dungBieuMau_(form, cfg) {
   form.addTextItem().setTitle(CAU_HOI.email).setHelpText('Email bạn thường dùng — nội quy sẽ được gửi về địa chỉ này.').setRequired(true)
     .setValidation(FormApp.createTextValidation().requireTextIsEmail().setHelpText('Email chưa đúng định dạng.').build());
   form.addCheckboxItem().setTitle(CAU_HOI.camKet).setRequired(true)
-    .setChoiceValues(['Tôi đã đọc, hiểu và cam kết thực hiện đúng Nội quy phòng Studio (' + pb + ').']);
+    .setChoiceValues(['Tôi đã đọc, hiểu và cam kết thực hiện đúng Nội quy phim trường (' + pb + ').']);
 }
 
 /* ---------------- KHI SINH VIÊN GỬI BIỂU MẪU ---------------- */
@@ -143,10 +143,10 @@ function khiGuiBieuMau(e) {
     var cfg = docCauHinh_();
     var tl = {};
     e.response.getItemResponses().forEach(function (r) { tl[r.getItem().getTitle()] = r.getResponse(); });
-    var hoTen = chuanHoaTen_(String(tl[CAU_HOI.hoTen] || ''));
-    var mssv = String(tl[CAU_HOI.mssv] || '').trim();
-    var lop = String(tl[CAU_HOI.lop] || '').trim().toUpperCase();
-    var email = String(tl[CAU_HOI.email] || '').trim().toLowerCase();
+    var hoTen = chuanHoaTen_(chu_(tl[CAU_HOI.hoTen], 80));
+    var mssv = chu_(tl[CAU_HOI.mssv], 20);
+    var lop = chu_(tl[CAU_HOI.lop], 30).toUpperCase();
+    var email = chu_(tl[CAU_HOI.email], 120).toLowerCase();
     var thoiGian = e.response.getTimestamp();
     var pb = cfg.ma + ' v' + cfg.phienBan;
 
@@ -193,10 +193,10 @@ function guiEmail_(email, hoTen, mssv, lop, thoiGian, cfg) {
   var html =
     '<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;background:#F7F8FC;border:1px solid #D8DDEC;border-radius:10px;overflow:hidden">' +
     '<div style="background:#203C9E;color:#FFFFFF;padding:18px 24px"><div style="font-size:12px;color:#F5C048;font-weight:bold">PHIM TRƯỜNG LẠC HỒNG · KHOA CNTT, ĐẠI HỌC LẠC HỒNG</div>' +
-    '<div style="font-size:22px;font-weight:bold;margin-top:4px">Xác nhận đã đọc Nội quy phòng Studio</div></div>' +
+    '<div style="font-size:22px;font-weight:bold;margin-top:4px">Xác nhận đã đọc Nội quy phim trường</div></div>' +
     '<div style="padding:20px 24px;color:#3A2A22;font-size:14px;line-height:1.6">' +
     '<p style="margin:0 0 12px">Chào <b>' + esc_(hoTen) + '</b>,</p>' +
-    '<p style="margin:0 0 12px">Khoa đã ghi nhận bạn xác nhận đã đọc và cam kết thực hiện Nội quy phòng Studio.</p>' +
+    '<p style="margin:0 0 12px">Khoa đã ghi nhận bạn xác nhận đã đọc và cam kết thực hiện Nội quy phim trường.</p>' +
     '<table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
     dongTT_('Họ và tên', hoTen) + dongTT_('MSSV', mssv) + dongTT_('Lớp', lop) +
     dongTT_('Ngày xác nhận', ngayXN) + dongTT_('Nội quy', pb) + '</table>' +
@@ -207,14 +207,14 @@ function guiEmail_(email, hoTen, mssv, lop, thoiGian, cfg) {
     '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động, vui lòng không trả lời.</p>' +
     '</div></div>';
 
-  var opts = { htmlBody: html, name: 'Khoa CNTT – Phòng Studio' };
+  var opts = { htmlBody: html, name: 'Phim trường Lạc Hồng' };
   if (cfg.cc) opts.bcc = cfg.cc;
   var pdfId = layIdDrive_(cfg.pdf);
   if (pdfId) {
     try { opts.attachments = [DriveApp.getFileById(pdfId).getAs(MimeType.PDF)]; } catch (err) { /* bỏ qua nếu không mở được file */ }
   }
-  MailApp.sendEmail(email, '[Khoa CNTT – LHU] Xác nhận đã đọc Nội quy phòng Studio (' + cfg.ma + ' v' + cfg.phienBan + ')',
-    'Chào ' + hoTen + ', Khoa đã ghi nhận bạn xác nhận đã đọc Nội quy phòng Studio (' + pb + ') lúc ' + ngayXN + '.', opts);
+  MailApp.sendEmail(email, '[Phim trường Lạc Hồng] Xác nhận đã đọc Nội quy phim trường (' + cfg.ma + ' v' + cfg.phienBan + ')',
+    'Chào ' + hoTen + ', Khoa đã ghi nhận bạn xác nhận đã đọc Nội quy phim trường (' + pb + ') lúc ' + ngayXN + '.', opts);
 }
 
 /* ---------------- TIỆN ÍCH ---------------- */
@@ -265,8 +265,8 @@ function esc_(s) {
  * ĐĂNG KÝ MƯỢN PHÒNG STUDIO – CƠ SỞ 4
  *
  * Chạy hàm "caiDatMuonPhong" (chạy lại bao nhiêu lần cũng được) để tạo/cập nhật:
- *   - Biểu mẫu "Đăng ký mượn phòng Studio – Cơ sở 4" (nhúng vào landing page)
- *   - Biểu mẫu "Khảo sát sau khi sử dụng phòng Studio"
+ *   - Biểu mẫu "Đăng ký mượn phim trường – Cơ sở 4" (nhúng vào landing page)
+ *   - Biểu mẫu "Khảo sát sau khi sử dụng phim trường"
  *   - Trang tính "Mượn phòng", "Khảo sát", "Báo cáo"
  *   - Trình kích hoạt chạy mỗi 10 phút
  *
@@ -321,7 +321,7 @@ var KS_MUC = ['Rất tốt', 'Tốt', 'Bình thường', 'Chưa tốt', 'Không 
 function caiDatMuonPhong() {
   var ss = SpreadsheetApp.getActive();
   taoCauHinh_(ss);
-  themCauHinhNeuThieu_('Địa điểm', 'Phòng Studio – Cơ sở 4, Đại học Lạc Hồng');
+  themCauHinhNeuThieu_('Địa điểm', 'Phim trường Lạc Hồng – Cơ sở 4, Đại học Lạc Hồng');
   themCauHinhNeuThieu_('Email quản lý 1', 'kietnt@lhu.edu.vn');
   themCauHinhNeuThieu_('Email quản lý 2', 'nmson@lhu.edu.vn');
   themCauHinhNeuThieu_('Gửi email sau khi đăng ký (phút)', '10');
@@ -336,9 +336,9 @@ function caiDatMuonPhong() {
   taoTrangKhaoSat_(ss);
 
   var m = banDoCauHinh_();
-  var form = layHoacTaoForm_(m, 'ID biểu mẫu mượn phòng (tự động)', 'Đăng ký mượn phòng Studio – Cơ sở 4');
+  var form = layHoacTaoForm_(m, 'ID biểu mẫu mượn phòng (tự động)', 'Đăng ký mượn phim trường – Cơ sở 4');
   dungBieuMauMuon_(form);
-  var formKs = layHoacTaoForm_(m, 'ID biểu mẫu khảo sát (tự động)', 'Khảo sát sau khi sử dụng phòng Studio – Cơ sở 4');
+  var formKs = layHoacTaoForm_(m, 'ID biểu mẫu khảo sát (tự động)', 'Khảo sát sau khi sử dụng phim trường – Cơ sở 4');
   dungBieuMauKhaoSat_(formKs);
 
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -373,9 +373,9 @@ var LOI_CAM_ON_MP = 'Đã nhận đơn đăng ký! Hệ thống đang kiểm tra
   'Chỉ sử dụng phòng khi đã có email xác nhận. Trước khi nhận và trả studio, hãy chụp hình lại không gian phòng.';
 
 function dungBieuMauMuon_(form) {
-  form.setTitle('Đăng ký mượn phòng Studio – Cơ sở 4');
+  form.setTitle('Đăng ký mượn phim trường – Cơ sở 4');
   form.setDescription('Khoa Công nghệ Thông tin – Đại học Lạc Hồng\n' +
-    'Điền đầy đủ thông tin bên dưới. Sau khi gửi, thông tin mượn phòng và Nội quy phòng Studio sẽ được gửi đến email của bạn.');
+    'Điền đầy đủ thông tin bên dưới. Sau khi gửi, thông tin mượn phòng và Nội quy phim trường sẽ được gửi đến email của bạn.');
   form.setCollectEmail(false);
   form.setAllowResponseEdits(false);
   form.setShowLinkToRespondAgain(false);
@@ -402,12 +402,12 @@ function dungBieuMauMuon_(form) {
     .setValidation(FormApp.createParagraphTextValidation().requireTextMatchesPattern('^\\s*\\S+(\\s+\\S+){19,}\\s*$')
       .setHelpText('Lý do mượn cần ít nhất 20 từ.').build());
   form.addCheckboxItem().setTitle(HOI_MP.camKet).setRequired(true)
-    .setChoiceValues(['Tôi đã đọc Nội quy phòng Studio và sẽ chụp hình lại không gian phòng trước khi nhận và sau khi trả studio.']);
+    .setChoiceValues(['Tôi đã đọc Nội quy phim trường và sẽ chụp hình lại không gian phòng trước khi nhận và sau khi trả studio.']);
 }
 
 function dungBieuMauKhaoSat_(form) {
-  form.setTitle('Khảo sát sau khi sử dụng phòng Studio – Cơ sở 4');
-  form.setDescription('Khoa Công nghệ Thông tin – Đại học Lạc Hồng\nCảm ơn bạn đã sử dụng phòng Studio. Khảo sát chỉ mất khoảng 1 phút, giúp Khoa giữ phòng luôn sạch đẹp và vận hành tốt.');
+  form.setTitle('Khảo sát sau khi sử dụng phim trường – Cơ sở 4');
+  form.setDescription('Khoa Công nghệ Thông tin – Đại học Lạc Hồng\nCảm ơn bạn đã sử dụng phim trường. Khảo sát chỉ mất khoảng 1 phút, giúp Khoa giữ phòng luôn sạch đẹp và vận hành tốt.');
   form.setCollectEmail(false);
   form.setAllowResponseEdits(false);
   form.setShowLinkToRespondAgain(false);
@@ -503,19 +503,20 @@ function khiDangKyMuon(e) {
   try {
     var tl = {};
     e.response.getItemResponses().forEach(function (r) { tl[r.getItem().getTitle()] = r.getResponse(); });
-    var hoTen = chuanHoaTen_(String(tl[HOI_MP.hoTen] || ''));
-    var ma = String(tl[HOI_MP.ma] || '').trim().toUpperCase();
-    var email = String(tl[HOI_MP.email] || '').trim().toLowerCase();
+    var hoTen = chuanHoaTen_(chu_(tl[HOI_MP.hoTen], 80));
+    var ma = chu_(tl[HOI_MP.ma], 20).toUpperCase();
+    var email = chu_(tl[HOI_MP.email], 120).toLowerCase();
     var donVi = chuanDonVi_(tl[HOI_MP.donVi]);
-    var sdt = String(tl[HOI_MP.sdt] || '').trim();
+    var sdt = sdt_(tl[HOI_MP.sdt]);
     var muon = docNgayGio_(tl[HOI_MP.muon]);
     var tra = docNgayGio_(tl[HOI_MP.tra]);
-    var lyDo = String(tl[HOI_MP.lyDo] || '').trim();
+    var lyDo = chu_(tl[HOI_MP.lyDo], 1000);
     var soGio = (muon && tra) ? Math.round((tra - muon) / 36e5 * 10) / 10 : '';
 
     var ghiChu = [];
     saiGio = !!(muon && tra && tra <= muon);
     if (saiGio) ghiChu.push('Thời gian trả không sau thời gian mượn');
+    else if (!e.web && muon && tra && (tra - muon > HT_GIO_PHONG || muon.getTime() - Date.now() > HT_XA)) { saiGio = true; ghiChu.push('Quá 15 giờ một lượt hoặc đặt trước quá 60 ngày'); }   // biểu mẫu công khai: chặn một đơn giữ phòng cả năm
     if (muon && muon < new Date()) ghiChu.push('Thời gian mượn đã qua');
 
     var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP) || taoTrangMuonPhong_(SpreadsheetApp.getActive());
@@ -557,7 +558,7 @@ function khiDangKyMuon(e) {
 
 function guiEmailMuonDinhKy() {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return;
+  if (!lock.tryLock(30000)) { henLanChayTiep_(); return; }   // đang đông: hẹn lại, không bỏ việc
   try {
     var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP);
     if (!sh || sh.getLastRow() < 2) return;
@@ -572,6 +573,7 @@ function guiEmailMuonDinhKy() {
 
     rows.forEach(function (r, i) {
       var dong = i + 2;
+      if (Date.now() - now.getTime() > 20000) return;   // giữ khóa tối đa 20 giây, phần còn lại lần chạy sau làm tiếp
       if (khongGiuCho_(r[C.tinhTrang])) return;
 
       // 1) Gửi 3 mail xác nhận mượn phòng
@@ -624,7 +626,7 @@ function khiTraLoiKhaoSat(e) {
       tl[t] = r.getResponse();
       if (t === KS.danhGia) luoi = r.getResponse() || [];
     });
-    var maLuot = String(tl[KS.maLuot] || '').trim().toUpperCase();
+    var maLuot = chu_(tl[KS.maLuot], 20).toUpperCase();
     var diem = Number(tl[KS.diem]) || '';
 
     var sh = ss.getSheetByName(TEN_MP);
@@ -647,7 +649,7 @@ function khiTraLoiKhaoSat(e) {
     var ks = ss.getSheetByName(TEN_KS) || taoTrangKhaoSat_(ss);
     var hangKs = [e.response.getTimestamp(), maLuot, ten, donVi, diem];
     for (var k = 0; k < KS_HANG_MUC.length; k++) hangKs.push(luoi[k] || '');
-    hangKs.push(tl[KS.suCo] || '', tl[KS.gopY] || '');
+    hangKs.push(chu_(tl[KS.suCo], 200), chu_(tl[KS.gopY], 1500));
     ks.appendRow(hangKs);
     SpreadsheetApp.flush(); doiPhienBan_('phong');
   } finally {
@@ -671,7 +673,7 @@ function dinhDangGio_(d) {
 function guiEmailMuon_(r, toi, laQuanLy, m, cfg) {
   var f = dinhDangGio_;
   var pb = cfg.ma + ' · Phiên bản ' + cfg.phienBan + ' · Ban hành ngày ' + cfg.ngay;
-  var diaDiem = m['Địa điểm'] || 'Phòng Studio – Cơ sở 4';
+  var diaDiem = m['Địa điểm'] || 'Phim trường Lạc Hồng – Cơ sở 4';
   var maLuot = r[C.maLuot] || '';
 
   var nhac =
@@ -685,7 +687,7 @@ function guiEmailMuon_(r, toi, laQuanLy, m, cfg) {
   var mo = laQuanLy
     ? '<p style="margin:0 0 12px;background:#F3E9D2;border-radius:6px;padding:8px 12px"><b>Bản gửi quản lý</b> — có lượt đăng ký mượn phòng mới. Email xác nhận đã được gửi riêng cho người mượn (' + esc_(r[C.email]) + ').</p>'
     : '<p style="margin:0 0 12px">Chào <b>' + esc_(r[C.ten]) + '</b>,</p>' +
-      '<p style="margin:0 0 12px">Khoa CNTT đã ghi nhận đăng ký mượn phòng Studio của bạn với thông tin sau. Vui lòng đọc kỹ nội quy bên dưới trước khi sử dụng phòng.</p>';
+      '<p style="margin:0 0 12px">Khoa CNTT đã ghi nhận đăng ký mượn phim trường của bạn với thông tin sau. Vui lòng đọc kỹ nội quy bên dưới trước khi sử dụng phòng.</p>';
 
   var noiDung = mo +
     '<table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
@@ -698,16 +700,16 @@ function guiEmailMuon_(r, toi, laQuanLy, m, cfg) {
     htmlNoiQuy_() +
     '<p style="margin:16px 0 0;color:#5E4B3E"><b style="color:#8A1C2C">Xử lý vi phạm:</b> ' + esc_(viPham_()) + '</p>' +
     '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) +
-    '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phòng Studio của Khoa CNTT.</p>';
+    '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phim trường của Khoa CNTT.</p>';
 
-  var opts = { htmlBody: khungEmail_('Xác nhận đăng ký mượn phòng Studio', noiDung), name: 'Khoa CNTT – Phòng Studio' };
+  var opts = { htmlBody: khungEmail_('Xác nhận đăng ký mượn phim trường', noiDung), name: 'Phim trường Lạc Hồng' };
   var pdfId = layIdDrive_(cfg.pdf);
   if (pdfId && !laQuanLy) {
     try { opts.attachments = [DriveApp.getFileById(pdfId).getAs(MimeType.PDF)]; } catch (err) { }
   }
-  var chuDe = (laQuanLy ? '[Quản lý] Lượt mượn mới ' : '[Khoa CNTT – LHU] Xác nhận mượn phòng Studio ') + maLuot + ' · ' + f(r[C.muon]) + ' – ' + r[C.ten];
+  var chuDe = (laQuanLy ? '[Quản lý] Lượt mượn mới ' : '[Phim trường Lạc Hồng] Xác nhận mượn phim trường ') + maLuot + ' · ' + f(r[C.muon]) + ' – ' + r[C.ten];
   MailApp.sendEmail(toi, chuDe,
-    'Khoa CNTT đã ghi nhận đăng ký mượn phòng Studio của ' + r[C.ten] + ' (' + maLuot + '): nhận phòng ' + f(r[C.muon]) + ', trả phòng ' + f(r[C.tra]) +
+    'Khoa CNTT đã ghi nhận đăng ký mượn phim trường của ' + r[C.ten] + ' (' + maLuot + '): nhận phòng ' + f(r[C.muon]) + ', trả phòng ' + f(r[C.tra]) +
     '. Nhớ chụp hình không gian phòng trước khi nhận và sau khi trả.', opts);
 }
 
@@ -717,17 +719,17 @@ function guiEmailTrungLich_(r, biTrung) {
   var gio = biTrung.map(function (x) { return dinhDangGio_(x[C.muon]) + ' → ' + dinhDangGio_(x[C.tra]); });
   var noiDung =
     '<p style="margin:0 0 12px">Chào <b>' + esc_(r[C.ten]) + '</b>,</p>' +
-    '<p style="margin:0 0 12px"><b style="color:#8A1C2C">Đăng ký của bạn không thực hiện được</b> vì trong khung giờ này phòng Studio đã có người mượn.</p>' +
+    '<p style="margin:0 0 12px"><b style="color:#8A1C2C">Đăng ký của bạn không thực hiện được</b> vì trong khung giờ này phim trường đã có người mượn.</p>' +
     '<table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
     dongTT_('Mã đăng ký', r[C.maLuot]) + dongTT_('Giờ bạn chọn', dinhDangGio_(r[C.muon]) + ' → ' + dinhDangGio_(r[C.tra])) +
     gio.map(function (g) { return dongTT_('Đã có người mượn', g); }).join('') + '</table>' +
     '<p style="margin:16px 0 0">Vui lòng đăng ký lại với khung giờ khác, không chồng lên giờ đã có người mượn ở trên.</p>' +
     (linkMuon ? '<p style="text-align:center;margin:18px 0"><a href="' + esc_(linkMuon) + '" style="display:inline-block;background:#203C9E;color:#FFFFFF;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Đăng ký giờ khác</a></p>' : '') +
-    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phòng Studio của Khoa CNTT.</p>';
-  MailApp.sendEmail(String(r[C.email]), '[Khoa CNTT – LHU] Không mượn được phòng Studio – trùng lịch (' + r[C.maLuot] + ')',
-    'Đăng ký của bạn không thực hiện được vì trong khung giờ này phòng Studio đã có người mượn: ' + gio.join('; ') +
+    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phim trường của Khoa CNTT.</p>';
+  MailApp.sendEmail(String(r[C.email]), '[Phim trường Lạc Hồng] Không mượn được phim trường – trùng lịch (' + r[C.maLuot] + ')',
+    'Đăng ký của bạn không thực hiện được vì trong khung giờ này phim trường đã có người mượn: ' + gio.join('; ') +
     '. Vui lòng đăng ký lại giờ khác' + (linkMuon ? ': ' + linkMuon : '.'),
-    { htmlBody: khungEmail_('Khung giờ này đã có người mượn', noiDung), name: 'Khoa CNTT – Phòng Studio' });
+    { htmlBody: khungEmail_('Khung giờ này đã có người mượn', noiDung), name: 'Phim trường Lạc Hồng' });
 }
 
 /** Báo cho người đăng ký: không mượn được vì giờ trả không sau giờ mượn. */
@@ -735,16 +737,16 @@ function guiEmailSaiGio_(r) {
   var cfg = docCauHinh_(), linkMuon = docCauHinhMap_('Link biểu mẫu mượn phòng');
   var noiDung =
     '<p style="margin:0 0 12px">Chào <b>' + esc_(r[C.ten]) + '</b>,</p>' +
-    '<p style="margin:0 0 12px"><b style="color:#8A1C2C">Đăng ký của bạn không thực hiện được</b> vì thời gian trả phòng phải sau thời gian mượn.</p>' +
+    '<p style="margin:0 0 12px"><b style="color:#8A1C2C">Đăng ký của bạn không thực hiện được</b> vì thời gian chưa hợp lệ: ' + esc_(String(r[C.ghiChu]).toLowerCase()) + '.</p>' +
     '<table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
     dongTT_('Mã đăng ký', r[C.maLuot]) + dongTT_('Giờ mượn bạn chọn', dinhDangGio_(r[C.muon])) + dongTT_('Giờ trả bạn chọn', dinhDangGio_(r[C.tra])) + '</table>' +
     '<p style="margin:16px 0 0">Vui lòng kiểm tra lại ngày, giờ (chú ý sáng/chiều) và đăng ký lại.</p>' +
     (linkMuon ? '<p style="text-align:center;margin:18px 0"><a href="' + esc_(linkMuon) + '" style="display:inline-block;background:#203C9E;color:#FFFFFF;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Đăng ký lại</a></p>' : '') +
-    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phòng Studio của Khoa CNTT.</p>';
-  MailApp.sendEmail(String(r[C.email]), '[Khoa CNTT – LHU] Không mượn được phòng Studio – sai giờ (' + r[C.maLuot] + ')',
-    'Đăng ký của bạn không thực hiện được vì thời gian trả (' + dinhDangGio_(r[C.tra]) + ') phải sau thời gian mượn (' + dinhDangGio_(r[C.muon]) +
+    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phim trường của Khoa CNTT.</p>';
+  MailApp.sendEmail(String(r[C.email]), '[Phim trường Lạc Hồng] Không mượn được phim trường – sai giờ (' + r[C.maLuot] + ')',
+    'Đăng ký của bạn không thực hiện được. ' + r[C.ghiChu] + ' (mượn ' + dinhDangGio_(r[C.muon]) + ', trả ' + dinhDangGio_(r[C.tra]) +
     '). Vui lòng đăng ký lại' + (linkMuon ? ': ' + linkMuon : '.'),
-    { htmlBody: khungEmail_('Thời gian mượn chưa hợp lệ', noiDung), name: 'Khoa CNTT – Phòng Studio' });
+    { htmlBody: khungEmail_('Thời gian mượn chưa hợp lệ', noiDung), name: 'Phim trường Lạc Hồng' });
 }
 
 function guiEmailKhaoSat_(r, maLuot, linkKs, cfg) {
@@ -769,18 +771,18 @@ function guiEmailKhaoSat_(r, maLuot, linkKs, cfg) {
 
   var noiDung =
     '<p style="margin:0 0 12px">Chào <b>' + esc_(r[C.ten]) + '</b>,</p>' +
-    '<p style="margin:0 0 12px">Cảm ơn bạn đã sử dụng phòng Studio – Cơ sở 4 (lượt <b>' + esc_(maLuot) + '</b>, ' +
+    '<p style="margin:0 0 12px">Cảm ơn bạn đã sử dụng phim trường – Cơ sở 4 (lượt <b>' + esc_(maLuot) + '</b>, ' +
     esc_(dinhDangGio_(r[C.muon])) + ' → ' + esc_(dinhDangGio_(r[C.tra])) + '). Bạn dành 1 phút đánh giá giúp Khoa nhé.</p>' +
     '<p style="margin:16px 0 8px;font-weight:bold;color:#8A1C2C">Bạn hài lòng với buổi sử dụng phòng ở mức nào?</p>' +
     '<div style="text-align:center;margin:6px 0 4px">' + nut + '</div>' +
     '<div style="text-align:center;font-size:12px;color:#7D6B5B;margin-bottom:16px">1 = Rất không hài lòng · 5 = Rất hài lòng</div>' +
     '<p style="margin:0 0 12px">Bấm vào một số để mở phiếu khảo sát (đã điền sẵn), rồi chọn đánh giá cho không gian, phông nền, ánh sáng, âm thanh, vệ sinh và thủ tục — chỉ cần bấm chọn.</p>' +
     '<p style="text-align:center;margin:18px 0"><a href="' + link(0) + '" style="display:inline-block;background:#203C9E;color:#FFFFFF;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Làm khảo sát</a></p>' +
-    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống phòng Studio của Khoa CNTT.</p>';
+    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống phim trường của Khoa CNTT.</p>';
 
-  MailApp.sendEmail(String(r[C.email]), '[Khoa CNTT – LHU] Khảo sát sau khi sử dụng phòng Studio (' + maLuot + ')',
-    'Cảm ơn bạn đã sử dụng phòng Studio. Mời bạn làm khảo sát 1 phút: ' + link(0),
-    { htmlBody: khungEmail_('Bạn thấy buổi sử dụng Studio thế nào?', noiDung), name: 'Khoa CNTT – Phòng Studio' });
+  MailApp.sendEmail(String(r[C.email]), '[Phim trường Lạc Hồng] Khảo sát sau khi sử dụng phim trường (' + maLuot + ')',
+    'Cảm ơn bạn đã sử dụng phim trường. Mời bạn làm khảo sát 1 phút: ' + link(0),
+    { htmlBody: khungEmail_('Bạn thấy buổi sử dụng phim trường thế nào?', noiDung), name: 'Phim trường Lạc Hồng' });
 }
 
 function htmlNoiQuy_() {
@@ -973,7 +975,7 @@ function doGet(e) {
              .replace('/*CFG*/{}', JSON.stringify(d.nd).replace(/</g, '\\x3c'))
              .replace('/*NOIDUNG*/null', function () { return JSON.stringify(noiDungAnToan_()).replace(/</g, '\\x3c'); });
   var out = HtmlService.createHtmlOutput(html)
-    .setTitle('Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng')
+    .setTitle('Phim trường Lạc Hồng · Khoa CNTT – Đại học Lạc Hồng')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   var idIcon = d.icon;
@@ -1063,7 +1065,7 @@ function kiemTraTrinhChieu() {
 /* ===== Nội dung trang bìa chỉnh ở trang "Cấu hình" ===== */
 var CH_WEB = [
   ['dongNho', 'Trang web · Dòng giới thiệu', 'Khoa Công nghệ Thông tin – Đại học Lạc Hồng'],
-  ['tieuDe', 'Trang web · Tiêu đề (cụm chữ trong [ ] được tô đỏ)', 'Studio ngành [Truyền thông] Đa phương tiện'],
+  ['tieuDe', 'Trang web · Tiêu đề (cụm chữ trong [ ] được tô đỏ)', 'Phim trường [Lạc Hồng]'],
   ['moTa', 'Trang web · Mô tả', 'Phông vô cực, phông nền màu và hệ thống đèn cho học tập, quay dựng. Đọc nội quy trước khi đăng ký mượn phòng.'],
   ['chuNut', 'Trang web · Chữ trên nút đăng ký', 'Đăng ký mượn phòng'],
   ['noiNhanTra', 'Trang web · Nơi nhận – trả thiết bị', 'Phòng F401, Cơ sở 4']
@@ -1080,12 +1082,12 @@ function caiDatTrangWeb() {
 }
 
 
-/* ---------------- LỊCH GOOGLE "Mượn Studio CS4" ----------------
- * Mỗi lượt đăng ký mượn phòng → 1 sự kiện trên lịch "Mượn Studio CS4" của tài khoản chạy script.
+/* ---------------- LỊCH GOOGLE "Mượn phim trường" ----------------
+ * Mỗi lượt đăng ký mượn phòng → 1 sự kiện trên lịch "Mượn phim trường" của tài khoản chạy script.
  * Ghi ngắn: ai mượn, thời gian, làm gì. Chi tiết xem ở trang "Mượn phòng".
  * Tình trạng "Hủy" → xóa sự kiện. Đổi giờ mượn/trả trong sheet → sự kiện tự cập nhật (mỗi 10 phút).
  */
-var TEN_LICH = 'Mượn Studio CS4';
+var TEN_LICH = 'Mượn phim trường';
 var TEN_FILE_HE_THONG = 'Hệ thống đăng ký mượn phòng studio TTĐPT';
 
 function layLich_() {
@@ -1095,7 +1097,7 @@ function layLich_() {
     var ds = CalendarApp.getOwnedCalendarsByName(TEN_LICH);
     cal = ds.length ? ds[0] : CalendarApp.createCalendar(TEN_LICH, {
       color: CalendarApp.Color.RED, timeZone: 'Asia/Ho_Chi_Minh',
-      summary: 'Lịch mượn phòng Studio Cơ sở 4 – ngành Truyền thông Đa phương tiện, Khoa CNTT. Tự tạo từ Google Sheet "' + TEN_FILE_HE_THONG + '".'
+      summary: 'Lịch mượn Phim trường Lạc Hồng, Cơ sở 4. Tự tạo từ Google Sheet "' + TEN_FILE_HE_THONG + '".'
     });
     themCauHinhNeuThieu_('ID lịch Google (tự động)', '');
     ghiCauHinh_('ID lịch Google (tự động)', cal.getId());
@@ -1133,12 +1135,12 @@ function dongBoLich_(chiMa) {
   var coSan = {};
   cal.getEvents(tu, den).forEach(function (ev) { var t = ev.getTag('maLuot'); if (t) coSan[t] = ev; });
   var link = ss.getUrl() + '#gid=' + sh.getSheetId();
-  var diaDiem = docCauHinhMap_('Địa điểm') || 'Phòng Studio – Cơ sở 4';
+  var diaDiem = docCauHinhMap_('Địa điểm') || 'Phim trường Lạc Hồng – Cơ sở 4';
   var doi = 0;
   rows.forEach(function (r) {
     var ev = coSan[r[C.maLuot]];
     if (khongGiuCho_(r[C.tinhTrang])) { if (ev) { ev.deleteEvent(); doi++; } return; }
-    var tieuDe = 'Studio CS4 · ' + r[C.ten] + (r[C.donVi] ? ' (' + r[C.donVi] + ')' : '');
+    var tieuDe = 'Phim trường · ' + r[C.ten] + (r[C.donVi] ? ' (' + r[C.donVi] + ')' : '');
     var moTa = noiDungSuKien_(r, link);
     if (!ev) {
       ev = cal.createEvent(tieuDe, r[C.muon], r[C.tra], { description: moTa, location: diaDiem });
@@ -1153,7 +1155,7 @@ function dongBoLich_(chiMa) {
   return doi;
 }
 
-/** Chạy 1 lần: đổi tên file, tạo lịch "Mượn Studio CS4" và đưa các lượt mượn đã có lên lịch. */
+/** Chạy 1 lần: đổi tên file, tạo lịch "Mượn phim trường" và đưa các lượt mượn đã có lên lịch. */
 function caiDatLich() {
   SpreadsheetApp.getActive().rename(TEN_FILE_HE_THONG);
   var cal = layLich_();

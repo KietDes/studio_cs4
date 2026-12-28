@@ -5,6 +5,8 @@
 window.NoiDung = (() => {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const boDau = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  /* Tên phần là khóa trong Sheet nên giữ nguyên, chỉ đổi chữ hiện ra. */
+  const TEN = { 'Mượn Studio': 'Mượn phim trường', 'Nội quy Studio': 'Nội quy phim trường' }, tenPhan = p => TEN[p] || p;
   const HD = 'Hỏi đáp', NQ = 'Nội quy Studio';
   let phan = 'Mượn Studio', tim = '', het = false;
   const VE = {
@@ -40,10 +42,10 @@ window.NoiDung = (() => {
   };
   const hoi = (h, mo) => `<details class="ndH"${mo ? ' open' : ''}><summary>${e(h.cauHoi)}</summary><p>${e(h.traLoi)}</p></details>`;
   function than(d) {
-    const q = boDau(tim).trim();
+    const q = boDau(tim).trim(), co = s => boDau(s).includes(q) || !!window.GD?.anh && boDau(window.GD.dich(s)).includes(q);
     if (q) {
-      const m = d.muc.map(x => boDau(x.tieuDe).includes(q) ? x : { ...x, y: x.y.filter(y => boDau(y).includes(q)) }).filter(x => x.y.length), h = d.hoiDap.filter(x => boDau(x.cauHoi + ' ' + x.traLoi).includes(q));
-      return m.length || h.length ? m.map(x => `<section class="ndP"><h3>${hinh(doan(x.tieuDe, H_MUC, 'duyet'))}<span>${e(x.tieuDe)}</span><em>${e(x.phan)}</em></h3><ul class="ndD">${x.y.map(y => `<li><div><i></i><span>${e(tach(y).d)}</span></div></li>`).join('')}</ul></section>`).join('') + h.map(x => hoi(x, true)).join('') : `<p class="ndT">Không tìm thấy “${e(tim)}”. Thử từ ngắn hơn, hoặc nhắn Zalo cho quản lý.</p>`;
+      const m = d.muc.map(x => co(x.tieuDe) ? x : { ...x, y: x.y.filter(y => co(y) || co(tach(y).d)) }).filter(x => x.y.length), h = d.hoiDap.filter(x => co(x.cauHoi) || co(x.traLoi));
+      return m.length || h.length ? m.map(x => `<section class="ndP"><h3>${hinh(doan(x.tieuDe, H_MUC, 'duyet'))}<span>${e(x.tieuDe)}</span><em>${e(tenPhan(x.phan))}</em></h3><ul class="ndD">${x.y.map(y => `<li><div><i></i><span>${e(tach(y).d)}</span></div></li>`).join('')}</ul></section>`).join('') + h.map(x => hoi(x, true)).join('') : `<p class="ndT">Không tìm thấy “${e(tim)}”. Thử từ ngắn hơn, hoặc nhắn Zalo cho quản lý.</p>`;
     }
     if (phan === HD) return d.hoiDap.map(x => hoi(x)).join('');
     const ds = d.muc.filter(x => x.phan === phan), nq = phan === NQ; let so = 1;
@@ -54,14 +56,14 @@ window.NoiDung = (() => {
   const VIDEO = null;
   const phim = p => VIDEO && p in VIDEO.moc ? `<figure class="ndV"><video controls playsinline preload="none" poster="${VIDEO.anh}" src="${VIDEO.nguon}#t=${VIDEO.moc[p]}"></video><figcaption>${VIDEO.chu}</figcaption></figure>` : '';
   return {
-    goc,
+    goc, tenPhan,
     chon: p => { phan = p; tim = ''; },
     ve(o, d) {
       d = d && d.muc && d.muc.length ? d : goc();
       const ds = [...new Set(d.muc.map(m => m.phan))].concat(d.hoiDap.length ? HD : []);
       if (!ds.includes(phan)) phan = ds[0];
-      const ten = p => p.replace(/^Mượn /, '').replace(/ Studio$/, '').replace(/ phụ trách$/, '').replace(/^./, c => c.toUpperCase());
-      o.innerHTML = `<div class="nd"><div class="ndBen"><input class="ndQ" type="search" placeholder="Tìm nhanh, ví dụ: qua đêm" aria-label="Tìm trong hướng dẫn, nội quy" value="${e(tim)}"><div class="ndTab" role="tablist">${ds.map(p => `<button type="button" role="tab" data-p="${e(p)}" aria-label="${e(p)}">${hinh(doan(p, H_TAB, 'duyet'))}<span>${e(ten(p))}</span></button>`).join('')}</div></div>
+      const ten = p => tenPhan(p).replace(/^Mượn /, '').replace(/^(Nội quy) .*/, '$1').replace(/ phụ trách$/, '').replace(/^./, c => c.toUpperCase());
+      o.innerHTML = `<div class="nd"><div class="ndBen"><input class="ndQ" type="search" placeholder="Tìm nhanh, ví dụ: qua đêm" aria-label="Tìm trong hướng dẫn, nội quy" value="${e(tim)}"><div class="ndTab" role="tablist">${ds.map(p => `<button type="button" role="tab" data-p="${e(p)}" aria-label="${e(tenPhan(p))}">${hinh(doan(p, H_TAB, 'duyet'))}<span>${e(ten(p))}</span></button>`).join('')}</div></div>
         <div class="ndO" aria-live="polite"></div><p class="ndC">Nội quy bản ${e(d.so.phienBan)}, ${e(d.so.ngayBanHanh)}</p></div>`;
       const veO = () => { o.querySelector('.ndO').innerHTML = than(d); o.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-selected', !tim.trim() && b.dataset.p === phan)); };
       o.oninput = ev => { if (ev.target.classList.contains('ndQ')) { tim = ev.target.value; veO(); } };
