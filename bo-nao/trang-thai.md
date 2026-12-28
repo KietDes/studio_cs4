@@ -1,6 +1,6 @@
 # Trạng thái (28/12/2026)
 
-**Trang mới đã lên** https://kietdes.github.io/studio_cs4/ (nhánh `main`). Web App phiên bản 7 trên link cũ, đã dùng giao diện mới. Đăng nhập Google đã bật và công khai (dự án Google Cloud `phim-truong-lac-hong`, client "Trang muon studio_cs4"). Mật khẩu `admin` đã được người phụ trách đổi. DMS vẫn chạy song song, chưa chuyển dữ liệu.
+**Trang mới đã lên** https://kietdes.github.io/studio_cs4/ (nhánh `main`). Web App phiên bản 8 trên link cũ, đã dùng giao diện mới. Đăng nhập Google đã bật, công khai, người phụ trách đã vào được (dự án Google Cloud `phim-truong-lac-hong`, client "Trang muon studio_cs4"). Mật khẩu `admin` đã được người phụ trách đổi. DMS vẫn chạy song song, chưa chuyển dữ liệu.
 
 Quay về bản cũ: Web App chọn phiên bản 6; GitHub dùng commit `1c72a4e`.
 
@@ -11,7 +11,7 @@ Quay về bản cũ: Web App chọn phiên bản 6; GitHub dùng commit `1c72a4e
 - Trợ lý hỏi đáp, bong bóng góp ý, nút Zalo.
 
 ## Còn lại
-1. Thử thật (bước 7 trong [trien-khai.md](trien-khai.md)): đăng nhập Google, một lượt thiết bị, một lượt Studio, email, lịch, ảnh trả. **Chưa ai thử.** Lượt Studio gửi email cho cả hai quản lý, phải hỏi trước khi thử.
+1. Thử thật (bước 7 trong [trien-khai.md](trien-khai.md)): một lượt thiết bị, một lượt Studio, email, lịch, ảnh trả. **Chưa ai thử.** Lượt Studio gửi email cho cả hai quản lý, phải hỏi trước khi thử.
 2. Chuyển dữ liệu từ DMS bằng `ChuyenDMS.gs` (đã viết, đã thử với dữ liệu bịa). Số trên DMS ngày 28/12/2026 để đối chiếu: 92 loại, 227 thiết bị, 193 người dùng, 847 dòng mượn (9 dòng quá hạn), 9 sự cố đang mở. Chưa xuất dữ liệu thật, vì DMS còn đang dùng. Chưa tắt DMS trước khi đối chiếu đủ.
 3. Đo tải thật với 100 người. Mới có bộ nhớ đệm, tự gửi lại, chống gửi trùng; Apps Script chạy tối đa khoảng 30 yêu cầu cùng lúc.
 4. Các mục "Chờ chốt" trong [quyet-dinh.md](quyet-dinh.md).
