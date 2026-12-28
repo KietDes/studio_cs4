@@ -102,3 +102,21 @@ function nhapTuMuonPhong() {
   Logger.log(JSON.stringify(kq));
   return kq;
 }
+
+/** Gắn loạt ảnh có sẵn trong du-lieu/anh-thiet-bi (tên file là mã thiết bị, vd. M0001.jpg) vào trang "Thiết bị". Không đè ảnh đã có. */
+function ganAnhThietBi() {
+  var it = thuMucDuLieu_('anh-thiet-bi').getFiles(), tep = {}, xong = 0, bo = [], loi = [];
+  while (it.hasNext()) { var f = it.next(), x = f.getName().match(/^(M\d{4})\.jpg$/); if (x) tep[x[1]] = f; }
+  var link = {}, cu = {}; docBang_('thietBi').forEach(function (t) { cu[t.ma] = t; });
+  Object.keys(tep).sort().forEach(function (ma) {
+    var t = cu[ma], goc = HT_THIET_BI_DAU[Number(ma.slice(1)) - 1];
+    if (!t || !goc || t.ten !== goc[0] || String(t.maTaiSan || '') !== goc[4]) { loi.push(ma); return; }
+    if (t.anh) { bo.push(ma); return; }
+    tep[ma].setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    link[ma] = 'https://lh3.googleusercontent.com/d/' + tep[ma].getId();
+  });
+  voiKhoa_(function () {
+    docBang_('thietBi').forEach(function (t) { if (link[t.ma] && !t.anh) { t.anh = link[t.ma]; luuDong_('thietBi', t); xong++; } });
+  });
+  Logger.log(JSON.stringify({ soFile: Object.keys(tep).length, daGan: xong, daCoAnh: bo, khongKhop: loi, chuaCoAnh: docBang_('thietBi').filter(function (t) { return !t.anh; }).map(function (t) { return t.ma + ' ' + t.ten; }) }));
+}
