@@ -444,7 +444,7 @@ function veVao() {
   app.innerHTML = `<div class="vao">${logo}<h1>Mượn thiết bị và Studio CS4</h1>
     <p>${san ? 'Đăng nhập bằng tài khoản Google để mượn, theo dõi hạn trả và xem lịch phòng.' : 'Trang đang được cài đặt, chưa mở đăng nhập. Trong lúc chờ, đăng ký phòng bằng biểu mẫu; cần mượn thiết bị thì nhắn Zalo cho quản lý.'}</p>
     ${san ? '<div id="nutGoogle"></div>' : '<div class="hang"><a class="nut" href="https://docs.google.com/forms/d/e/1FAIpQLSd_K6QKq8PW7napNNeCpgOs9NyGvSUvjiO4_RS1k7Qlh1S6SQ/viewform">Đăng ký phòng Studio</a></div>'}
-    <p style="margin-top:26px"><a href="../">Về trang giới thiệu Studio</a></p></div>`;
+    <p style="margin-top:26px"><a href="../">Về trang giới thiệu Studio</a> · <a href="../rieng-tu/">Quyền riêng tư</a></p></div>`;
   app.insertAdjacentHTML('beforeend', `<div class="noi">${ZALO()}</div>`);
   if (CH.clientId && !window.THU) nutGoogle();
 }
