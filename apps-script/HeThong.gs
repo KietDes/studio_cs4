@@ -1,0 +1,1205 @@
+/* =====================================================================
+ * HỆ THỐNG QUẢN LÝ THIẾT BỊ & STUDIO CS4 – phần xử lý cho trang muon/ (người mượn) và admin/ (quản lý)
+ *
+ * Cài đặt (1 lần): chạy "caiDatHeThong", điền "Google Client ID" trong trang Cấu hình,
+ * rồi triển khai lại Web App. Chạy lại caiDatHeThong bao nhiêu lần cũng được.
+ *
+ * Trang web gửi POST { viec, phien, ...} → doPost → trả JSON { ok, ... } hoặc { loi }.
+ * Phòng Studio dùng lại luồng có sẵn trong Code.gs (khiDangKyMuon, dongBoLich_, email, khảo sát).
+ * ===================================================================== */
+
+var HT_TZ = 'Asia/Ho_Chi_Minh';
+var HT_QUYEN = { QT: 'Quản trị', KHO: 'Trực kho' };   // quyền của tài khoản trang admin; người mượn đăng nhập Google, không có quyền quản lý
+var HT_TT = { CHO: 'Chờ duyệt', DUYET: 'Đã duyệt', MUON: 'Đang mượn', TRA: 'Đã trả', TUCHOI: 'Từ chối', HUY: 'Đã hủy' };
+var HT_TB = { SAN: 'Sẵn sàng', CODINH: 'Cố định tại phòng', NGUNG: 'Ngừng dùng' };
+var HT_TINH_TRANG_TRA = ['Tốt', 'Có lỗi', 'Hỏng', 'Mất'];
+
+// [khóa, tiêu đề cột, kiểu: t = chữ, n = số, d = ngày giờ]
+var HT_BANG = {
+  thietBi: { ten: 'Thiết bị', cot: [['ma', 'Mã'], ['ten', 'Tên thiết bị'], ['nhom', 'Nhóm'], ['soLuong', 'Số lượng', 'n'], ['ngung', 'SL tạm ngưng (hỏng, mất)', 'n'],
+    ['trangThai', 'Trạng thái'], ['maTaiSan', 'Mã tài sản / Serial'], ['donVi', 'Đơn vị sở hữu'], ['viTri', 'Vị trí'], ['anh', 'Link ảnh'], ['ghiChu', 'Ghi chú'], ['maCu', 'Mã DMS cũ']] },
+  phieu: { ten: 'Phiếu mượn thiết bị', cot: [['id', 'Mã dòng'], ['phieu', 'Mã phiếu'], ['maTb', 'Mã thiết bị'], ['tenTb', 'Tên thiết bị'], ['soLuong', 'Số lượng', 'n'],
+    ['email', 'Email người mượn'], ['hoTen', 'Họ và tên'], ['maSo', 'Mã SV/NV'], ['sdt', 'Số điện thoại'], ['donVi', 'Lớp / Đơn vị'],
+    ['nhan', 'Giờ nhận dự kiến', 'd'], ['han', 'Hạn trả', 'd'], ['mucDich', 'Mục đích'], ['noiDung', 'Nội dung sử dụng'], ['trangThai', 'Trạng thái'], ['lyDoDuyet', 'Lý do cần duyệt'],
+    ['tao', 'Lúc đăng ký', 'd'], ['nguoiDuyet', 'Người duyệt'], ['lucDuyet', 'Lúc duyệt', 'd'], ['nguoiGiao', 'Người giao'], ['lucGiao', 'Lúc giao', 'd'], ['ghiChuGiao', 'Ghi chú khi giao'],
+    ['nguoiNhan', 'Người nhận lại'], ['lucTra', 'Lúc trả', 'd'], ['tinhTrangTra', 'Tình trạng khi trả'], ['ghiChuTra', 'Ghi chú khi trả'], ['anhTra', 'Ảnh khi trả (ID Drive)'],
+    ['giaHan', 'Xin gia hạn đến', 'd'], ['nhacTruoc', 'Nhắc trước hạn', 'd'], ['soNhac', 'Số lần nhắc trễ', 'n'], ['nhacCuoi', 'Lần nhắc cuối', 'd'], ['lyDo', 'Lý do từ chối / hủy']] },
+  nguoiDung: { ten: 'Người dùng', cot: [['email', 'Email'], ['hoTen', 'Họ và tên'], ['maSo', 'Mã SV/NV'], ['sdt', 'Số điện thoại'], ['lop', 'Lớp'], ['donVi', 'Đơn vị / Khoa'],
+    ['loai', 'Loại'], ['khoa', 'Khóa mượn'], ['lyDoKhoa', 'Lý do khóa'], ['tao', 'Lúc tạo', 'd'], ['vao', 'Đăng nhập gần nhất', 'd']] },
+  suCo: { ten: 'Sự cố', cot: [['ma', 'Mã sự cố'], ['maTb', 'Mã thiết bị'], ['tenTb', 'Thiết bị / Phòng'], ['soLuong', 'Số lượng tạm ngưng', 'n'], ['mucDo', 'Mức độ'], ['moTa', 'Mô tả'],
+    ['phieu', 'Mã phiếu / lượt'], ['nguoiBao', 'Người báo'], ['lucBao', 'Lúc báo', 'd'], ['trangThai', 'Trạng thái'], ['ketQua', 'Kết quả xử lý'], ['chiPhi', 'Chi phí', 'n'], ['nguoiXuLy', 'Người xử lý'], ['lucXong', 'Lúc xong', 'd']] },
+  theoDoi: { ten: 'Nhận trả phòng', cot: [['maLuot', 'Mã lượt mượn'], ['lucNhan', 'Lúc nhận phòng', 'd'], ['nguoiGiao', 'Người giao phòng'], ['ghiChuNhan', 'Ghi chú khi nhận'],
+    ['lucTra', 'Lúc trả phòng', 'd'], ['nguoiNhan', 'Người nhận lại'], ['tinhTrang', 'Tình trạng khi trả'], ['ghiChuTra', 'Ghi chú khi trả'], ['anhTra', 'Ảnh khi trả (ID Drive)']] },
+  taiKhoan: { ten: 'Tài khoản quản lý', cot: [['ten', 'Tên đăng nhập'], ['hoTen', 'Họ và tên'], ['quyen', 'Quyền'], ['muoi', 'Muối'], ['matKhau', 'Mật khẩu (đã mã hóa)'], ['phaiDoi', 'Phải đổi mật khẩu'], ['khoa', 'Khóa'], ['tao', 'Lúc tạo', 'd'], ['vao', 'Đăng nhập gần nhất', 'd']] },
+  hoiDap: { ten: 'Hỏi đáp', cot: [['ma', 'Mã'], ['cauHoi', 'Câu hỏi'], ['traLoi', 'Trả lời'], ['hien', 'Hiện (Có/Không)']] },
+  noiDung: { ten: 'Nội dung', cot: [['ma', 'Mã'], ['phan', 'Phần'], ['thuTu', 'Thứ tự', 'n'], ['tieuDe', 'Tiêu đề'], ['cacY', 'Các ý (mỗi dòng một ý)'], ['nhan', 'Nhãn nhấn mạnh'], ['hien', 'Hiện (Có/Không)']] },
+  cauHoi: { ten: 'Câu hỏi đã nhận', cot: [['luc', 'Thời điểm', 'd'], ['hoi', 'Câu hỏi'], ['traLoi', 'Trả lời'], ['nguon', 'Nguồn trả lời']] },
+  gopY: { ten: 'Góp ý', cot: [['ma', 'Mã'], ['luc', 'Thời điểm', 'd'], ['email', 'Tài khoản gửi'], ['hoTen', 'Người gửi'], ['phan', 'Phần góp ý'], ['noiDung', 'Nội dung'], ['noi', 'Trang và thiết bị lúc gửi'], ['trangThai', 'Trạng thái'], ['ghiChu', 'Ghi chú khi duyệt'], ['nguoiDuyet', 'Người duyệt'], ['lucDuyet', 'Lúc duyệt', 'd']] },
+  nhatKy: { ten: 'Nhật ký', cot: [['luc', 'Thời điểm', 'd'], ['email', 'Người thực hiện'], ['viec', 'Việc'], ['doiTuong', 'Đối tượng'], ['chiTiet', 'Chi tiết']] }
+};
+
+// [khóa, nhãn trong trang Cấu hình, mặc định]
+var HT_CH = [
+  ['clientId', 'Google Client ID (đăng nhập trang quản lý)', ''],
+  ['mailKho', 'Email nhận thông báo mượn thiết bị (cách nhau bằng dấu phẩy)', 'kietnt@lhu.edu.vn'],
+  ['kenh', 'Kênh thông báo', 'Email'],
+  ['tenMien', 'Tên miền email được đăng nhập (trống = tất cả)', ''],
+  ['link', 'Link trang mượn', 'https://kietdes.github.io/studio_cs4/muon/'],
+  ['linkAdmin', 'Link trang quản lý', 'https://kietdes.github.io/studio_cs4/admin/'],
+  ['thuMuc', 'ID thư mục Drive của dự án (trống = thư mục chứa Google Sheet này)', ''],
+  ['toiDaMon', 'Thiết bị · Số lượng tối đa mỗi phiếu tự duyệt', '2'],
+  ['toiDaNgay', 'Thiết bị · Số ngày mượn tối đa tự duyệt', '3'],
+  ['duyetQuaDem', 'Thiết bị · Mượn qua đêm phải chờ duyệt (Có/Không)', 'Có'],
+  ['gioMo', 'Thiết bị · Giờ bắt đầu nhận trả', '8h00'],
+  ['gioDong', 'Thiết bị · Giờ kết thúc nhận trả', '17h00'],
+  ['ngayMo', 'Thiết bị · Ngày nhận trả', 'T2 T3 T4 T5 T6 T7'],
+  ['nhacTruoc', 'Thiết bị · Nhắc trước hạn trả (giờ)', '24'],
+  ['soNhacKhoa', 'Thiết bị · Số lần nhắc trễ thì khóa mượn', '2'],
+  ['mucDich', 'Thiết bị · Danh sách mục đích (cách nhau bằng dấu ;)', 'Học tập, thực hành trên lớp; Đồ án, bài tập nhóm; Sự kiện, hoạt động CLB; Giảng dạy, thuyết trình; Công việc của Khoa, Trường'],
+  ['nguoiPhuTrach', 'Người phụ trách', 'Nguyễn Tuấn Kiệt – 0971 367 503'],
+  ['noiNhanTra', 'Trang web · Nơi nhận – trả thiết bị', 'Phòng F401, Cơ sở 4'],
+  ['phienBan', 'Phiên bản', '1.1'],
+  ['ngayBanHanh', 'Ngày ban hành', '28/12/2026'],
+  ['webTieuDe', 'Trang web · Tiêu đề (cụm chữ trong [ ] được tô đỏ)', 'Studio ngành [Truyền thông] Đa phương tiện'],
+  ['webMoTa', 'Trang web · Mô tả', 'Phông vô cực, phông nền màu và hệ thống đèn cho học tập, quay dựng. Đọc nội quy trước khi đăng ký mượn phòng.'],
+  ['aiBat', 'AI · Bật trợ lý (Có/Không)', 'Có'],
+  ['aiModel', 'AI · Model', 'claude-opus-5-6'],
+  ['aiNguoi', 'AI · Số câu tối đa mỗi người trong 6 giờ', '15'],
+  ['aiNgay', 'AI · Tổng số câu tối đa mỗi ngày', '300']
+];
+
+/* ---------------- CÀI ĐẶT ---------------- */
+
+function caiDatHeThong() {
+  var ss = SpreadsheetApp.getActive();
+  Object.keys(HT_BANG).forEach(function (k) { bang_(k, ss); });
+  HT_CH.forEach(function (x) { themCauHinhNeuThieu_(x[1], x[2]); });
+  khoaPhien_();
+  thuMucAnh_();
+  if (!docBang_('thietBi').length) nhapThietBiBanDau();
+  if (!docBang_('hoiDap').length) nhapHoiDapBanDau();
+  if (!docBang_('noiDung').length) nhapNoiDungBanDau();
+  if (!docBang_('taiKhoan').length) datLaiMatKhauAdmin();
+  henNhac_();
+  Logger.log('Xong. Điền "' + HT_CH[0][1] + '" trong trang Cấu hình rồi triển khai lại Web App.');
+}
+
+function cfgHT_() {
+  var m = banDoCauHinh_(), o = {};
+  HT_CH.forEach(function (x) { o[x[0]] = x[1] in m ? m[x[1]] : x[2]; });
+  return o;
+}
+function so_(v, macDinh) { var n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? macDinh : n; }
+function dsEmail_(s) { return String(s || '').toLowerCase().split(/[,;\s]+/).filter(function (x) { return x.indexOf('@') > 0; }); }
+
+/* ---------------- ĐỌC, GHI BẢNG ---------------- */
+
+function bang_(k, ss) {
+  var b = HT_BANG[k];
+  ss = ss || SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(b.ten);
+  if (sh) return sh;
+  sh = ss.insertSheet(b.ten);
+  sh.getRange(1, 1, 1, b.cot.length).setValues([b.cot.map(function (c) { return c[1]; })])
+    .setFontWeight('bold').setBackground('#13233F').setFontColor('#FFFFFF').setWrap(true);
+  sh.setFrozenRows(1);
+  b.cot.forEach(function (c, i) {
+    sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat(c[2] === 'd' ? 'dd/MM/yyyy HH:mm' : c[2] === 'n' ? '0' : '@');
+  });
+  return sh;
+}
+
+function docBang_(k) {
+  var b = HT_BANG[k], sh = bang_(k), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, b.cot.length).getValues().map(function (r, i) {
+    var o = { _dong: i + 2 };
+    b.cot.forEach(function (c, j) {
+      var v = r[j];
+      o[c[0]] = c[2] === 'd' ? (v instanceof Date ? v : null) : c[2] === 'n' ? (Number(v) || 0) : String(v === null || v === undefined ? '' : v);
+    });
+    return o;
+  }).filter(function (o) { return o[b.cot[0][0]] !== '' && o[b.cot[0][0]] !== null; });
+}
+
+/* Bộ nhớ đệm: 100 người mở trang cùng lúc thì chỉ người đầu đọc Sheet, những người sau đọc bản đã nhớ.
+ * Mỗi bảng có một số phiên bản; ghi xong thì đổi số → bản cũ tự bị bỏ. Thao tác ghi luôn đọc lại Sheet (docBang_), không dùng bản nhớ.
+ * Sửa tay trên Sheet: onEdit đổi số phiên bản (xoaNhoTheoTrang_); thay đổi do trình kích hoạt thấy chậm nhất sau HT_NHO giây. */
+var HT_NHO = 120, _ban = {}, _nho = {};
+function phienBan_(k) {
+  var c = CacheService.getScriptCache(), v = c.get('pb:' + k);
+  if (!v) { v = Utilities.getUuid().slice(0, 8); c.put('pb:' + k, v, 21600); }
+  return v;
+}
+function doiPhienBan_(k) { delete _nho[k]; CacheService.getScriptCache().put('pb:' + k, Utilities.getUuid().slice(0, 8), 21600); }
+function xaNho_() { var ds = Object.keys(_ban); if (!ds.length) return; SpreadsheetApp.flush(); ds.forEach(doiPhienBan_); _ban = {}; }
+function nho_(k, doc, hoi) {   // doc: hàm đọc thật; hoi: khôi phục từ JSON
+  if (_nho[k]) return _nho[k];
+  var c = CacheService.getScriptCache(), khoa = 'nho:' + k + ':' + phienBan_(k), s = docCacheLon_(c, khoa), v;
+  if (s) v = hoi ? hoi(JSON.parse(s)) : JSON.parse(s);
+  else { v = doc(); ghiCacheLon_(c, khoa, JSON.stringify(v), HT_NHO); }
+  return (_nho[k] = v);
+}
+function docNhanh_(k) {
+  var ngay = HT_BANG[k].cot.filter(function (c) { return c[2] === 'd'; }).map(function (c) { return c[0]; });
+  return nho_(k, function () { return docBang_(k); }, function (ds) {
+    ds.forEach(function (o) { ngay.forEach(function (n) { if (o[n]) o[n] = new Date(o[n]); }); });
+    return ds;
+  });
+}
+function docPhongNhanh_() { return nho_('phong', docPhong_); }
+function xoaNhoTheoTrang_(ten) {
+  if (ten === TEN_CH) { doiPhienBan_('daDoc'); return doiPhienBan_('cauHinh'); }
+  if (ten === TEN_DS) return doiPhienBan_('daDoc');
+  if (ten === TEN_MP) return doiPhienBan_('phong');
+  Object.keys(HT_BANG).forEach(function (k) { if (HT_BANG[k].ten === ten) doiPhienBan_(k); });
+}
+
+function hangGhi_(k, o) {
+  return HT_BANG[k].cot.map(function (c) { var v = o[c[0]]; return v === null || v === undefined ? '' : v; });
+}
+function luuDong_(k, o) { danhDau_(k); bang_(k).getRange(o._dong, 1, 1, HT_BANG[k].cot.length).setValues([hangGhi_(k, o)]); }
+function themDong_(k, ds) {
+  if (!ds.length) return;
+  danhDau_(k);
+  var sh = bang_(k), d = sh.getLastRow() + 1;
+  if (d + ds.length - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), ds.length + 200);
+  sh.getRange(d, 1, ds.length, HT_BANG[k].cot.length).setValues(ds.map(function (o) { return hangGhi_(k, o); }));
+}
+function danhDau_(k) { _ban[k] = 1; if (k === 'theoDoi') _ban.phong = 1; }
+function maMoi_(ds, khoa, tienTo) {
+  var max = 0;
+  ds.forEach(function (o) { var m = String(o[khoa]).match(/(\d+)$/); if (m && String(o[khoa]).indexOf(tienTo) === 0) max = Math.max(max, Number(m[1])); });
+  return tienTo + ('0000' + (max + 1)).slice(-Math.max(4, String(max + 1).length));
+}
+function nhatKy_(u, viec, doiTuong, chiTiet) {
+  themDong_('nhatKy', [{ luc: new Date(), email: u.email, viec: viec, doiTuong: doiTuong, chiTiet: chiTiet || '' }]);
+}
+
+/** Chữ do người dùng nhập: gọn khoảng trắng, giới hạn độ dài, bỏ ký tự đầu có thể bị Sheet hiểu là công thức. */
+function chu_(v, dai) {
+  return String(v === null || v === undefined ? '' : v).replace(/[\u0000-\u0009\u000B-\u001F]/g, ' ').replace(/^[\s=+\-@]+/, '').trim().slice(0, dai || 300);
+}
+function sdt_(v) { return String(v || '').replace(/^\s*\+84/, '0').replace(/[^\d]/g, '').slice(0, 12); }
+function ngay_(v, ten) {
+  var d = new Date(Number(v));
+  if (!v || isNaN(d.getTime())) loi_('Chưa chọn ' + ten + '.');
+  return d;
+}
+function loi_(s) { var e = new Error(s); e.nguoiDung = true; throw e; }
+function tim_(ds, khoa, gt, ten) {
+  for (var i = 0; i < ds.length; i++) if (ds[i][khoa] === gt) return ds[i];
+  loi_('Không tìm thấy ' + ten + '.');
+}
+function voiKhoa_(fn) {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (err) { var b = new Error('Hệ thống đang có nhiều người dùng, vui lòng thử lại sau ít giây.'); b.nguoiDung = b.ban = true; throw b; }
+  try { var kq = fn(); SpreadsheetApp.flush(); xaNho_(); return kq; } finally { lock.releaseLock(); }
+}
+function xuat_(o) {   // Date → số mili giây, bỏ trường nội bộ
+  var r = {};
+  Object.keys(o).forEach(function (k) { if (k !== '_dong') r[k] = o[k] instanceof Date ? o[k].getTime() : o[k]; });
+  return r;
+}
+
+/* ---------------- ĐĂNG NHẬP ---------------- */
+
+function khoaPhien_() {
+  var p = PropertiesService.getScriptProperties(), k = p.getProperty('KHOA_PHIEN');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('KHOA_PHIEN', k); }
+  return k;
+}
+function ky_(s) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s, khoaPhien_())); }
+function taoPhien_(ds) {   // ds = ['gg', email] hoặc ['nv', tên đăng nhập, dấu mật khẩu]
+  var s = [ds[0], ds[1], Date.now() + (ds[0] === 'nv' ? 12 : 72) * 36e5, ds[2] || ''].join('|');
+  return Utilities.base64EncodeWebSafe(s) + '.' + ky_(s);
+}
+/** Đọc phiên → người dùng hiện tại (người mượn hoặc nhân viên), null nếu hết hạn. */
+function docPhien_(phien) {
+  var p = String(phien || '').split('.'), s;
+  if (p.length !== 2) return null;
+  try { s = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString(); } catch (err) { return null; }
+  if (ky_(s) !== p[1]) return null;
+  var x = s.split('|');
+  if (Number(x[2]) < Date.now()) return null;
+  if (x[0] === 'gg') return nguoiDung_(x[1]);
+  var t = docNhanh_('taiKhoan').filter(function (k) { return k.ten === x[1]; })[0];
+  return t && !t.khoa && dauMk_(t) === x[3] ? nhanVien_(t) : null;   // đổi mật khẩu hoặc khóa tài khoản → phiên cũ hết hiệu lực
+}
+
+/* ----- Tài khoản trang admin (tên đăng nhập + mật khẩu) ----- */
+function bamMk_(mk, muoi) {
+  var h = Utilities.base64Encode(Utilities.computeHmacSha256Signature(String(mk), muoi));
+  for (var i = 0; i < 300; i++) h = Utilities.base64Encode(Utilities.computeHmacSha256Signature(h + mk, muoi));
+  return 'h' + h;
+}
+function dauMk_(t) { return ky_(t.matKhau).slice(0, 10); }
+function nhanVien_(t) { return { nv: true, email: t.ten, ten: t.ten, hoTen: t.hoTen || t.ten, quyen: t.quyen === HT_QUYEN.QT ? HT_QUYEN.QT : HT_QUYEN.KHO, phaiDoi: !!t.phaiDoi, duHoSo: true }; }
+function datMk_(t, mk, phaiDoi) { t.muoi = Utilities.getUuid(); t.matKhau = bamMk_(mk, t.muoi); t.phaiDoi = phaiDoi ? 'Có' : ''; }
+
+/** Chạy trong Apps Script khi quên mật khẩu: đưa tài khoản admin về admin / admin, lần đăng nhập kế tiếp phải đổi. */
+function datLaiMatKhauAdmin() {
+  var t = docBang_('taiKhoan').filter(function (x) { return x.ten === 'admin'; })[0] || { ten: 'admin', hoTen: 'Quản trị', tao: new Date() };
+  t.quyen = HT_QUYEN.QT; t.khoa = ''; datMk_(t, 'admin', true);
+  if (t._dong) luuDong_('taiKhoan', t); else themDong_('taiKhoan', [t]);
+  xaNho_();
+}
+function dangNhapQL_(y) {
+  var ten = String(y.ten || '').trim().toLowerCase().slice(0, 40), c = CacheService.getScriptCache(), kSai = 'sai:' + ten, sai = Number(c.get(kSai)) || 0;
+  if (sai >= 5) loi_('Nhập sai quá 5 lần. Vui lòng thử lại sau 10 phút.');
+  var t = docNhanh_('taiKhoan').filter(function (x) { return x.ten === ten; })[0];
+  if (!t || t.khoa || bamMk_(String(y.matKhau || '').slice(0, 200), t.muoi) !== t.matKhau) {
+    c.put(kSai, String(sai + 1), 600);
+    loi_('Tên đăng nhập hoặc mật khẩu chưa đúng.');
+  }
+  c.remove(kSai);
+  voiKhoa_(function () { var d = tim_(docBang_('taiKhoan'), 'ten', ten, 'tài khoản'); d.vao = new Date(); luuDong_('taiKhoan', d); });
+  return { phien: taoPhien_(['nv', ten, dauMk_(t)]), duLieu: duLieu_(nhanVien_(t)) };
+}
+function doiMatKhau_(u, y) {
+  if (!u.nv) loi_('Tài khoản Google không dùng mật khẩu ở đây.');
+  var moi = String(y.moi || '');
+  if (moi.length < 8 || moi.length > 200) loi_('Mật khẩu mới cần ít nhất 8 ký tự.');
+  if (moi.toLowerCase().indexOf(u.ten) >= 0) loi_('Mật khẩu mới không được chứa tên đăng nhập.');
+  var t;
+  voiKhoa_(function () {
+    t = tim_(docBang_('taiKhoan'), 'ten', u.ten, 'tài khoản');
+    if (bamMk_(String(y.cu || ''), t.muoi) !== t.matKhau) loi_('Mật khẩu hiện tại chưa đúng.');
+    datMk_(t, moi, false); luuDong_('taiKhoan', t);
+    nhatKy_(u, 'Đổi mật khẩu', u.ten);
+  });
+  return { phien: taoPhien_(['nv', u.ten, dauMk_(t)]), duLieu: duLieu_(nhanVien_(t)) };
+}
+function dsTaiKhoan_() { return { ds: docBang_('taiKhoan').map(function (t) { return { ten: t.ten, hoTen: t.hoTen, quyen: t.quyen, khoa: !!t.khoa, phaiDoi: !!t.phaiDoi, vao: t.vao ? t.vao.getTime() : null }; }) }; }
+function luuTaiKhoan_(u, y) {
+  var ten = String(y.ten || '').trim().toLowerCase(), mk = String(y.matKhau || '');
+  if (!/^[a-z0-9._-]{3,40}$/.test(ten)) loi_('Tên đăng nhập gồm 3 đến 40 ký tự: chữ thường không dấu, số, dấu chấm, gạch.');
+  voiKhoa_(function () {
+    var ds = docBang_('taiKhoan'), t = ds.filter(function (x) { return x.ten === ten; })[0];
+    if (y.moi && t) loi_('Tên đăng nhập này đã có.');
+    if (!t) t = { ten: ten, tao: new Date() };
+    if (mk || !t._dong) { if (mk.length < 8) loi_('Mật khẩu cần ít nhất 8 ký tự.'); datMk_(t, mk, ten !== u.ten); }
+    t.hoTen = chu_(y.hoTen, 80) || ten; t.quyen = y.quyen === HT_QUYEN.QT ? HT_QUYEN.QT : HT_QUYEN.KHO; t.khoa = y.khoa ? 'Có' : '';
+    if (ten === u.ten && (t.khoa || t.quyen !== HT_QUYEN.QT)) loi_('Không thể tự khóa hoặc tự hạ quyền tài khoản đang dùng.');
+    if (t._dong) luuDong_('taiKhoan', t); else themDong_('taiKhoan', [t]);
+    nhatKy_(u, 'Lưu tài khoản quản lý', ten, t.quyen + (t.khoa ? ', khóa' : ''));
+  });
+  return dsTaiKhoan_();
+}
+
+function dangNhap_(y) {
+  var cfg = cfgHT_();
+  if (!cfg.clientId) loi_('Hệ thống chưa cài Google Client ID.');
+  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(y.idToken || '')), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) loi_('Google không xác nhận được đăng nhập. Vui lòng thử lại.');
+  var t = JSON.parse(res.getContentText());
+  if (t.aud !== cfg.clientId || String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) loi_('Phiên đăng nhập Google không hợp lệ.');
+  var email = String(t.email).toLowerCase(), mien = String(cfg.tenMien).toLowerCase().split(/[,;\s]+/).filter(String);
+  if (mien.length && mien.indexOf(email.split('@')[1]) < 0) loi_('Vui lòng dùng email ' + mien.join(', ') + '.');
+  var cu = nguoiDung_(email);
+  if (!cu || !cu.vao || Date.now() - cu.vao.getTime() > 864e5) voiKhoa_(function () {   // ghi lần vào tối đa 1 lần mỗi ngày, đỡ khóa Sheet khi đông người
+    var u = docBang_('nguoiDung').filter(function (x) { return x.email.toLowerCase() === email; })[0];
+    if (u) { u.vao = new Date(); luuDong_('nguoiDung', u); }
+    else themDong_('nguoiDung', [{ email: email, hoTen: chu_(t.name, 80), loai: 'Sinh viên', tao: new Date(), vao: new Date() }]);
+  });
+  return { phien: taoPhien_(['gg', email]), duLieu: duLieu_(nguoiDung_(email)) };
+}
+
+function nguoiDung_(email) {
+  var u = docNhanh_('nguoiDung').filter(function (x) { return x.email.toLowerCase() === email; })[0];
+  if (!u) return null;
+  u = Object.assign({}, u);
+  u.email = email;
+  u.duHoSo = !!(u.hoTen && u.maSo && u.sdt);
+  return u;
+}
+function laKho_(u) { return u.nv === true; }
+
+/* ---------------- CỔNG NHẬN YÊU CẦU ---------------- */
+
+// việc: [mức quyền (0 người mượn, 1 trực kho, 2 quản trị), hàm, true = trả kèm dữ liệu mới]
+var HT_VIEC = {
+  taiLai: [0, function () { return {}; }, true],
+  luuHoSo: [0, luuHoSo_, true],
+  doiMatKhau: [0, doiMatKhau_],
+  hoiAi: [0, hoiAi_],
+  conTrong: [0, conTrong_],
+  taoPhieu: [0, taoPhieu_, true],
+  huyPhieu: [0, huyPhieu_, true],
+  xinGiaHan: [0, xinGiaHan_, true],
+  baoSuCo: [0, baoSuCo_, true],
+  lichPhong: [0, lichPhong_],
+  muonPhong: [0, muonPhong_, true],
+  huyPhong: [0, huyPhong_, true],
+  duyet: [1, duyet_, true],
+  giao: [1, giao_, true],
+  nhanLai: [1, nhanLai_, true],
+  duyetGiaHan: [1, duyetGiaHan_, true],
+  nhacTra: [1, nhacTra_, true],
+  giaoPhong: [1, giaoPhong_, true],
+  nhanPhong: [1, nhanPhong_, true],
+  xuLySuCo: [1, xuLySuCo_, true],
+  lichSu: [1, lichSu_],
+  baoCao: [1, baoCao_],
+  dsNguoiDung: [1, dsNguoiDung_],
+  khoaMuon: [1, khoaMuon_],
+  layAnh: [1, layAnh_],
+  luuThietBi: [2, luuThietBi_, true],
+  gopY: [0, gopY_],
+  xacNhanDoc: [0, xacNhanDoc_, true],
+  luuNoiDung: [2, luuNoiDung_, true],
+  duyetGopY: [2, duyetGopY_, true],
+  xuatGopY: [2, xuatGopY_],
+  luuNhieuTb: [2, luuNhieuTb_, true],
+  luuHoiDap: [2, luuHoiDap_, true],
+  dsTaiKhoan: [2, dsTaiKhoan_],
+  luuTaiKhoan: [2, luuTaiKhoan_],
+  luuCauHinh: [2, luuCauHinh_, true]
+};
+
+function doPost(e) {
+  var kq, c = CacheService.getScriptCache();
+  try {
+    if (!_ch) _ch = nho_('cauHinh', banDoCauHinh_);
+    var y = JSON.parse(e.postData.contents);
+    if (y.viec === 'dangNhap') kq = dangNhap_(y);
+    else if (y.viec === 'dangNhapQL') kq = dangNhapQL_(y);
+    else {
+      var v = HT_VIEC.hasOwnProperty(y.viec) ? HT_VIEC[y.viec] : null;
+      if (!v) loi_('Yêu cầu không hợp lệ.');
+      var u = docPhien_(y.phien);
+      if (!u) kq = { loi: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', hetPhien: true };
+      else {
+        if (v[0] >= 1 && !laKho_(u) || v[0] === 2 && u.quyen !== HT_QUYEN.QT) loi_('Bạn không có quyền làm việc này.');
+        if (u.phaiDoi && y.viec !== 'doiMatKhau' && y.viec !== 'taiLai') loi_('Vui lòng đổi mật khẩu trước khi sử dụng.');
+        // Trang tự gửi lại khi mạng chập chờn: cùng mã yêu cầu thì trả kết quả cũ, không làm hai lần
+        var kYc = v[2] && /^[\w-]{8,40}$/.test(y.maYc || '') ? 'yc:' + u.email + ':' + y.maYc : null, cu = kYc && c.get(kYc);
+        if (cu) kq = JSON.parse(cu);
+        else {
+          kq = v[1](u, y) || {};
+          xaNho_();
+          if (kYc) c.put(kYc, JSON.stringify(kq), 600);
+        }
+        if (v[2]) kq.duLieu = duLieu_(u.nv ? u : nguoiDung_(u.email));
+      }
+    }
+    if (!kq.loi) kq.ok = true;
+  } catch (err) {
+    if (!err.nguoiDung) console.error(err.stack || err);
+    kq = { loi: err.nguoiDung ? err.message : 'Hệ thống gặp lỗi: ' + err.message, ban: err.ban === true };
+  }
+  return ContentService.createTextOutput(JSON.stringify(kq)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Toàn bộ dữ liệu trang cần sau khi đăng nhập hoặc sau mỗi thao tác. */
+function duLieu_(u) {
+  var cfg = cfgHT_(), kho = laKho_(u), bay = new Date(), toi = xuat_(u);
+  if (u.phaiDoi) return { toi: toi };
+  var phieu = docNhanh_('phieu'), phong = docPhongNhanh_();
+  if (!kho) toi.daDoc = !!daDoc_()[u.maSo];
+  toi.kho = kho; toi.quanTri = u.quyen === HT_QUYEN.QT;
+  var kq = {
+    toi: toi,
+    cauHinh: {
+      toiDaMon: so_(cfg.toiDaMon, 2), toiDaNgay: so_(cfg.toiDaNgay, 3), duyetQuaDem: !/^k/i.test(cfg.duyetQuaDem),
+      gioMo: cfg.gioMo, gioDong: cfg.gioDong, ngayMo: cfg.ngayMo,
+      mucDich: String(cfg.mucDich).split(';').map(function (x) { return x.trim(); }).filter(String),
+      noiNhanTra: cfgHT_().noiNhanTra,
+      diaDiemPhong: docCauHinhMap_('Địa điểm') || 'Phòng Studio – Cơ sở 4'
+    },
+    noiDung: noiDungCongKhai_(),
+    thietBi: docNhanh_('thietBi').filter(function (t) { return kho || t.trangThai !== HT_TB.NGUNG; }).map(function (t) {
+      var o = xuat_(t);
+      o.dangMuon = dangNgoaiKho_(phieu, t.ma);
+      o.ranh = soRanh_(t, phieu, bay, new Date(bay.getTime() + 60000));
+      if (!kho) { delete o.ghiChu; delete o.maCu; }
+      return o;
+    }),
+    cuaToi: kho ? { phieu: [], phong: [] } : {
+      phieu: phieu.filter(function (p) { return p.email.toLowerCase() === u.email; }).slice(-150).map(xuat_),
+      phong: phong.filter(function (p) { return p.email === u.email; }).slice(-80)
+    }
+  };
+  if (kho) {
+    var tuNgay = bay.getTime() - 7 * 864e5;
+    kq.quanLy = {
+      phieu: phieu.filter(function (p) { return p.trangThai === HT_TT.CHO || p.trangThai === HT_TT.DUYET || p.trangThai === HT_TT.MUON; }).map(xuat_),
+      phong: phong.filter(function (p) { return p.tra >= tuNgay || p.trangThai === 'Đang sử dụng'; }),
+      suCo: docNhanh_('suCo').filter(function (s) { return s.trangThai !== 'Đã xử lý' || s.lucXong && s.lucXong.getTime() > bay.getTime() - 30 * 864e5; }).map(xuat_)
+    };
+  }
+  if (toi.quanTri) { kq.hoiDap = docNhanh_('hoiDap').map(xuat_); kq.noiDungGoc = docNhanh_('noiDung').map(xuat_); }
+  if (toi.quanTri) kq.gopY = docNhanh_('gopY').slice(-300).map(xuat_);
+  if (toi.quanTri) kq.cauHinhDayDu = HT_CH.map(function (x) { return { khoa: x[0], nhan: x[1], giaTri: cfg[x[0]] }; });
+  return kq;
+}
+
+/* ---------------- NGƯỜI DÙNG ---------------- */
+
+function luuHoSo_(u, y) {
+  if (u.nv) loi_('Tài khoản quản lý không có hồ sơ mượn.');
+  var hoTen = chu_(y.hoTen, 80), maSo = chu_(y.maSo, 20).toUpperCase(), sdt = sdt_(y.sdt);
+  if (hoTen.length < 3) loi_('Vui lòng ghi đầy đủ họ và tên.');
+  if (!maSo) loi_('Vui lòng ghi mã sinh viên hoặc mã nhân viên.');
+  if (!/^0\d{9,10}$/.test(sdt)) loi_('Số điện thoại chưa đúng.');
+  voiKhoa_(function () {
+    var d = tim_(docBang_('nguoiDung'), 'email', u.email, 'tài khoản');
+    d.hoTen = chuanHoaTen_(hoTen); d.maSo = maSo; d.sdt = sdt;
+    d.lop = chu_(y.lop, 40); d.donVi = chu_(y.donVi, 80);
+    d.loai = y.loai === 'Giảng viên' ? 'Giảng viên' : 'Sinh viên';
+    luuDong_('nguoiDung', d);
+  });
+}
+function dsNguoiDung_() {
+  var cho = {};
+  docBang_('phieu').forEach(function (p) { var e = p.email.toLowerCase(); cho[e] = (cho[e] || 0) + 1; });
+  return { ds: docBang_('nguoiDung').map(function (x) {
+    var o = xuat_(x); o.soLan = cho[x.email.toLowerCase()] || 0;
+    return o;
+  }) };
+}
+function khoaMuon_(u, y) {
+  voiKhoa_(function () {
+    var d = tim_(docBang_('nguoiDung'), 'email', y.email, 'người dùng');
+    d.khoa = y.khoa ? 'Có' : ''; d.lyDoKhoa = y.khoa ? chu_(y.lyDo, 200) || 'Quản lý khóa' : '';
+    luuDong_('nguoiDung', d);
+    nhatKy_(u, y.khoa ? 'Khóa mượn' : 'Mở khóa mượn', y.email, d.lyDoKhoa);
+  });
+  return dsNguoiDung_();
+}
+function luuCauHinh_(u, y) {
+  voiKhoa_(function () {
+    HT_CH.forEach(function (x) {
+      if (!y.gt || !(x[0] in y.gt) || x[0] === 'clientId') return;
+      var v = String(y.gt[x[0]]).trim().replace(/^[=+@]+/, '').slice(0, 1000);
+      if (v !== docCauHinhMap_(x[1])) { ghiCauHinh_(x[1], v); nhatKy_(u, 'Sửa cấu hình', x[1], v); }
+    });
+    _ban.cauHinh = _ban.daDoc = 1;
+    CacheService.getScriptCache().remove('trangWebDuLieu');
+  });
+}
+
+/* ---------------- THIẾT BỊ: TỒN KHO ---------------- */
+
+function dangNgoaiKho_(phieu, ma) {
+  return phieu.reduce(function (s, p) { return s + (p.maTb === ma && p.trangThai === HT_TT.MUON ? p.soLuong : 0); }, 0);
+}
+/** Số lượng còn trống suốt khoảng [tu, den): trừ đỉnh số đang giữ chỗ. Máy đang mượn quá hạn coi như chưa biết ngày về. */
+function soRanh_(t, phieu, tu, den, boPhieu) {
+  if (t.trangThai !== HT_TB.SAN) return 0;
+  var bay = Date.now(), a = tu.getTime(), b = den.getTime();
+  var giu = phieu.filter(function (p) {
+    return p.maTb === t.ma && p.phieu !== boPhieu && p.nhan && p.han && (p.trangThai === HT_TT.CHO || p.trangThai === HT_TT.DUYET || p.trangThai === HT_TT.MUON);
+  }).map(function (p) {
+    var muon = p.trangThai === HT_TT.MUON;
+    return { a: muon && p.lucGiao ? Math.min(p.lucGiao.getTime(), p.nhan.getTime()) : p.nhan.getTime(), b: muon && p.han.getTime() < bay ? Infinity : p.han.getTime(), n: p.soLuong };
+  }).filter(function (x) { return x.a < b && x.b > a; });
+  var dinh = 0;
+  giu.map(function (x) { return Math.max(x.a, a); }).forEach(function (m) {
+    dinh = Math.max(dinh, giu.reduce(function (s, x) { return s + (x.a <= m && x.b > m ? x.n : 0); }, 0));
+  });
+  return Math.max(0, t.soLuong - t.ngung - dinh);
+}
+function conTrong_(u, y) {
+  var tu = ngay_(y.nhan, 'giờ nhận'), den = ngay_(y.han, 'hạn trả'), phieu = docNhanh_('phieu'), kq = {};
+  if (den <= tu) loi_('Hạn trả phải sau giờ nhận.');
+  docNhanh_('thietBi').forEach(function (t) { kq[t.ma] = soRanh_(t, phieu, tu, den); });
+  return { ranh: kq };
+}
+
+function phut_(s, macDinh) { var m = String(s).match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/i); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : macDinh; }
+function ngayKey_(d) { return Utilities.formatDate(d, HT_TZ, 'yyyy-MM-dd'); }
+function kiemGio_(d, ten, cfg) {
+  var p = Number(Utilities.formatDate(d, HT_TZ, 'H')) * 60 + Number(Utilities.formatDate(d, HT_TZ, 'm'));
+  if (p < phut_(cfg.gioMo, 480) || p > phut_(cfg.gioDong, 1020)) loi_(ten + ' phải trong giờ nhận trả ' + cfg.gioMo + ' – ' + cfg.gioDong + '.');
+  var thu = Number(Utilities.formatDate(d, HT_TZ, 'u')), nhan = thu === 7 ? 'CN' : 'T' + (thu + 1);
+  if (String(cfg.ngayMo).toUpperCase().split(/[\s,;]+/).indexOf(nhan) < 0) loi_(ten + ' rơi vào ngày không nhận trả thiết bị (' + nhan + ').');
+}
+
+/* ---------------- THIẾT BỊ: PHIẾU MƯỢN ---------------- */
+
+/** Người mượn đăng ký, hoặc quản lý lập phiếu tại quầy (y.choEmail). */
+function taoPhieu_(u, y) {
+  var cfg = cfgHT_(), taiQuay = laKho_(u), bay = new Date();
+  var nhan = taiQuay && y.giaoNgay ? bay : ngay_(y.nhan, 'giờ nhận'), han = ngay_(y.han, 'hạn trả');
+  if (han <= nhan) loi_('Hạn trả phải sau giờ nhận.');
+  if (nhan.getTime() < bay.getTime() - 15 * 60000) loi_('Giờ nhận đã qua.');
+  if (!taiQuay) { kiemGio_(nhan, 'Giờ nhận', cfg); kiemGio_(han, 'Hạn trả', cfg); }
+  var mucDich = chu_(y.mucDich, 120), noiDung = chu_(y.noiDung, 500);
+  if (!mucDich) loi_('Chưa chọn mục đích mượn.');
+  var gop = {};
+  (y.mon || []).forEach(function (m) { var n = Math.floor(Number(m.soLuong)); if (n > 0) gop[m.ma] = (gop[m.ma] || 0) + n; });
+  var ma = Object.keys(gop);
+  if (!ma.length) loi_('Chưa chọn thiết bị nào.');
+  if (ma.length > 40) loi_('Một phiếu tối đa 40 loại thiết bị.');
+
+  var kq = voiKhoa_(function () {
+    var ng = u;
+    if (taiQuay) {
+      ng = nguoiCho_(y);
+    } else if (!u.duHoSo) loi_('Vui lòng bổ sung hồ sơ trước khi mượn.');
+    if (ng.khoa) loi_((taiQuay ? 'Người này' : 'Bạn') + ' đang bị khóa mượn thiết bị: ' + (ng.lyDoKhoa || 'liên hệ quản lý') + '.');
+
+    var tb = docBang_('thietBi'), phieu = docBang_('phieu'), tong = 0;
+    var mon = ma.map(function (m) {
+      var t = tim_(tb, 'ma', m, 'thiết bị ' + m), r = soRanh_(t, phieu, nhan, han);
+      if (r < gop[m]) loi_(t.ten + (r ? ' chỉ còn ' + r : ' đã hết') + ' trong khoảng thời gian này.');
+      tong += gop[m];
+      return t;
+    });
+    var ly = [];
+    if (tong > so_(cfg.toiDaMon, 2)) ly.push('Mượn ' + tong + ' thiết bị (quy định ' + cfg.toiDaMon + ')');
+    if (han - nhan > so_(cfg.toiDaNgay, 3) * 864e5) ly.push('Mượn quá ' + cfg.toiDaNgay + ' ngày');
+    if (ngayKey_(nhan) !== ngayKey_(han) && !/^k/i.test(cfg.duyetQuaDem)) {
+      ly.push('Mượn qua đêm');
+      if (ngayKey_(nhan) === ngayKey_(bay)) ly.push('Chưa đăng ký trước 1 ngày');
+    }
+    var tt = taiQuay ? (y.giaoNgay ? HT_TT.MUON : HT_TT.DUYET) : ly.length ? HT_TT.CHO : HT_TT.DUYET;
+    var so = maMoi_(phieu, 'phieu', 'TB-');
+    var ds = mon.map(function (t, i) {
+      return { id: so + '.' + (i + 1), phieu: so, maTb: t.ma, tenTb: t.ten, soLuong: gop[t.ma], email: ng.email, hoTen: ng.hoTen, maSo: ng.maSo, sdt: ng.sdt,
+        donVi: [ng.lop, ng.donVi].filter(String).join(' · '), nhan: nhan, han: han, mucDich: mucDich, noiDung: noiDung, trangThai: tt, lyDoDuyet: ly.join('; '), tao: bay,
+        nguoiDuyet: tt === HT_TT.CHO ? '' : taiQuay ? u.email : 'Tự động', lucDuyet: tt === HT_TT.CHO ? null : bay,
+        nguoiGiao: tt === HT_TT.MUON ? u.email : '', lucGiao: tt === HT_TT.MUON ? bay : null, ghiChuGiao: tt === HT_TT.MUON ? chu_(y.ghiChuGiao, 300) : '', soNhac: 0 };
+    });
+    if (tt === HT_TT.MUON) kiemTonThuc_(ds, tb, phieu);
+    themDong_('phieu', ds);
+    nhatKy_(u, 'Lập phiếu mượn', so, tt);
+    return ds;
+  });
+  var p = kq[0], cho = p.trangThai === HT_TT.CHO;
+  baoPhieu_(p.email, cho ? 'Đã nhận phiếu mượn, đang chờ duyệt' : p.trangThai === HT_TT.MUON ? 'Đã giao thiết bị' : 'Phiếu mượn thiết bị đã được duyệt', kq,
+    cho ? 'Phiếu cần quản lý duyệt: ' + p.lyDoDuyet + '. Bạn sẽ nhận email khi có kết quả.' : p.trangThai === HT_TT.MUON ? 'Vui lòng giữ gìn và trả đúng hạn.' : 'Đến nhận đúng giờ và mang theo thẻ sinh viên hoặc thẻ cán bộ.');
+  if (!taiQuay) dsEmail_(cfg.mailKho).forEach(function (q) { baoPhieu_(q, cho ? '[Quản lý] Phiếu mượn cần duyệt' : '[Quản lý] Phiếu mượn mới', kq, cho ? 'Lý do cần duyệt: ' + p.lyDoDuyet + '.' : 'Phiếu đúng quy định, hệ thống đã tự duyệt.'); });
+  if (p.trangThai === HT_TT.MUON) henNhac_();
+  return { phieu: p.phieu, trangThai: p.trangThai, lyDoDuyet: p.lyDoDuyet };
+}
+
+/** Quản lý lập phiếu hộ: tìm người mượn theo email, chưa có thì tạo hồ sơ. Gọi bên trong voiKhoa_. */
+function nguoiCho_(y) {
+  var em = String(y.choEmail || '').trim().toLowerCase();
+  if (!/^[^\s@,;=+|]+@[^\s@,;|]+\.[^\s@,;|]+$/.test(em)) loi_('Email người mượn chưa đúng.');
+  var ng = docBang_('nguoiDung').filter(function (x) { return x.email.toLowerCase() === em; })[0], maSo = chu_(y.maSo, 20).toUpperCase(), sdt = sdt_(y.sdt), ten = chu_(y.hoTen, 80);
+  if (ng && ng.hoTen && ng.maSo && ng.sdt) return ng;
+  ng = ng || { email: em, loai: 'Sinh viên', tao: new Date() };
+  ng.hoTen = ng.hoTen || (ten && chuanHoaTen_(ten)); ng.maSo = ng.maSo || maSo; ng.sdt = ng.sdt || sdt;
+  if (!ng.hoTen || !ng.maSo || !ng.sdt) loi_('Hồ sơ người mượn chưa đủ. Ghi thêm họ tên, mã số và số điện thoại.');
+  if (ng._dong) luuDong_('nguoiDung', ng); else themDong_('nguoiDung', [ng]);
+  return ng;
+}
+
+/** Lúc giao: số máy thật trong kho phải đủ. */
+function kiemTonThuc_(ds, tb, phieu) {
+  ds.forEach(function (p) {
+    var t = tim_(tb, 'ma', p.maTb, 'thiết bị ' + p.tenTb), con = t.soLuong - t.ngung - dangNgoaiKho_(phieu, p.maTb);
+    if (con < p.soLuong) loi_(p.tenTb + ' trong kho chỉ còn ' + Math.max(0, con) + ', chưa giao được.');
+  });
+}
+function dongPhieu_(so, tt) {
+  var ds = docBang_('phieu').filter(function (p) { return p.phieu === so; });
+  if (!ds.length) loi_('Không tìm thấy phiếu ' + so + '.');
+  var loc = ds.filter(function (p) { return tt.indexOf(p.trangThai) >= 0; });
+  if (!loc.length) loi_('Phiếu ' + so + ' đang ở trạng thái "' + ds[0].trangThai + '", không làm được việc này.');
+  return loc;
+}
+
+function huyPhieu_(u, y) {
+  var ds = voiKhoa_(function () {
+    var ds = dongPhieu_(y.phieu, [HT_TT.CHO, HT_TT.DUYET]);
+    if (ds[0].email.toLowerCase() !== u.email && !laKho_(u)) loi_('Bạn không có quyền hủy phiếu này.');
+    ds.forEach(function (p) { p.trangThai = HT_TT.HUY; p.lyDo = chu_(y.lyDo, 200) || 'Người mượn hủy'; luuDong_('phieu', p); });
+    nhatKy_(u, 'Hủy phiếu', y.phieu, ds[0].lyDo);
+    return ds;
+  });
+  if (ds[0].email.toLowerCase() !== u.email) baoPhieu_(ds[0].email, 'Phiếu mượn thiết bị đã bị hủy', ds, 'Lý do: ' + ds[0].lyDo);
+}
+function duyet_(u, y) {
+  var ds = voiKhoa_(function () {
+    var ds = dongPhieu_(y.phieu, [HT_TT.CHO]), lyDo = chu_(y.lyDo, 200);
+    if (!y.dongY && !lyDo) loi_('Vui lòng ghi lý do từ chối.');
+    ds.forEach(function (p) { p.trangThai = y.dongY ? HT_TT.DUYET : HT_TT.TUCHOI; p.nguoiDuyet = u.email; p.lucDuyet = new Date(); p.lyDo = y.dongY ? '' : lyDo; luuDong_('phieu', p); });
+    nhatKy_(u, y.dongY ? 'Duyệt phiếu' : 'Từ chối phiếu', y.phieu, lyDo);
+    return ds;
+  });
+  baoPhieu_(ds[0].email, y.dongY ? 'Phiếu mượn thiết bị đã được duyệt' : 'Phiếu mượn thiết bị không được duyệt', ds,
+    y.dongY ? 'Đến nhận đúng giờ và mang theo thẻ sinh viên hoặc thẻ cán bộ.' : 'Lý do: ' + ds[0].lyDo);
+}
+function giao_(u, y) {
+  var ds = voiKhoa_(function () {
+    var ds = dongPhieu_(y.phieu, [HT_TT.DUYET]);
+    if (ds[0].han <= new Date()) loi_('Phiếu đã qua hạn trả. Hãy hủy và lập phiếu mới.');
+    kiemTonThuc_(ds, docBang_('thietBi'), docBang_('phieu'));
+    ds.forEach(function (p) { p.trangThai = HT_TT.MUON; p.nguoiGiao = u.email; p.lucGiao = new Date(); p.ghiChuGiao = chu_(y.ghiChu, 300); luuDong_('phieu', p); });
+    nhatKy_(u, 'Giao thiết bị', y.phieu, chu_(y.ghiChu, 300));
+    return ds;
+  });
+  baoPhieu_(ds[0].email, 'Đã giao thiết bị', ds, 'Vui lòng giữ gìn và trả đúng hạn.' + (ds[0].ghiChuGiao ? ' Ghi chú khi giao: ' + ds[0].ghiChuGiao : ''));
+  henNhac_();
+}
+
+/** y.mon = [{ id, tinhTrang, ghiChu }], y.anh = [base64 JPEG]. Trả từng phần được: chỉ gửi những dòng nhận lại. */
+function nhanLai_(u, y) {
+  var mon = y.mon || [], cho = {};
+  if (!mon.length) loi_('Chưa chọn thiết bị nhận lại.');
+  mon.forEach(function (m) {
+    if (HT_TINH_TRANG_TRA.indexOf(m.tinhTrang) < 0) loi_('Chưa chọn tình trạng khi trả.');
+    if (m.tinhTrang !== 'Tốt' && !chu_(m.ghiChu)) loi_('Ghi rõ lỗi, hỏng hoặc mất gì.');
+    cho[m.id] = m;
+  });
+  dongPhieu_(y.phieu, [HT_TT.MUON]);
+  var anh = luuAnh_(y.anh, y.phieu);
+  var ds = voiKhoa_(function () {
+    var bay = new Date(), tb = docBang_('thietBi');
+    var ds = dongPhieu_(y.phieu, [HT_TT.MUON]).filter(function (p) { return cho[p.id]; });
+    if (ds.length !== Object.keys(cho).length) loi_('Có thiết bị đã được nhận lại trước đó. Hãy tải lại trang.');
+    ds.forEach(function (p) {
+      var m = cho[p.id];
+      p.trangThai = HT_TT.TRA; p.nguoiNhan = u.email; p.lucTra = bay; p.tinhTrangTra = m.tinhTrang; p.ghiChuTra = chu_(m.ghiChu, 300); p.anhTra = anh; p.giaHan = null;
+      luuDong_('phieu', p);
+      if (m.tinhTrang === 'Tốt') return;
+      var ngung = m.tinhTrang === 'Có lỗi' ? 0 : p.soLuong;
+      themSuCo_({ maTb: p.maTb, tenTb: p.tenTb, soLuong: ngung, mucDo: ngung ? 'Cao' : 'Vừa', moTa: m.tinhTrang + ': ' + p.ghiChuTra, phieu: p.phieu, nguoiBao: u.email });
+      var t = tb.filter(function (x) { return x.ma === p.maTb; })[0];
+      if (t && ngung) { t.ngung = Math.min(t.soLuong, t.ngung + ngung); luuDong_('thietBi', t); }
+    });
+    nhatKy_(u, 'Nhận lại thiết bị', y.phieu, ds.map(function (p) { return p.tenTb + ': ' + p.tinhTrangTra; }).join('; '));
+    return ds;
+  });
+  baoPhieu_(ds[0].email, 'Đã nhận lại thiết bị', ds, 'Tình trạng: ' + ds.map(function (p) { return p.tenTb + ' – ' + p.tinhTrangTra; }).join('; ') + '. Cảm ơn bạn.');
+  henNhac_();
+}
+
+function xinGiaHan_(u, y) {
+  var cfg = cfgHT_(), den = ngay_(y.den, 'hạn mới');
+  kiemGio_(den, 'Hạn mới', cfg);
+  var ds = voiKhoa_(function () {
+    var ds = dongPhieu_(y.phieu, [HT_TT.MUON]);
+    if (ds[0].email.toLowerCase() !== u.email) loi_('Đây không phải phiếu của bạn.');
+    if (den <= ds[0].han || den <= new Date()) loi_('Hạn mới phải sau hạn trả hiện tại.');
+    ds.forEach(function (p) { p.giaHan = den; luuDong_('phieu', p); });
+    return ds;
+  });
+  dsEmail_(cfg.mailKho).forEach(function (q) { baoPhieu_(q, '[Quản lý] Xin gia hạn mượn thiết bị', ds, 'Xin gia hạn đến ' + dinhDangGio_(den) + '.'); });
+}
+function duyetGiaHan_(u, y) {
+  var ds = voiKhoa_(function () {
+    var ds = dongPhieu_(y.phieu, [HT_TT.MUON]).filter(function (p) { return p.giaHan; });
+    if (!ds.length) loi_('Phiếu này không có yêu cầu gia hạn.');
+    if (y.dongY) {
+      var tb = docBang_('thietBi'), phieu = docBang_('phieu');
+      ds.forEach(function (p) {
+        var t = tim_(tb, 'ma', p.maTb, 'thiết bị ' + p.tenTb);
+        var tu = new Date(Math.max(p.han.getTime(), Date.now()));
+        if (p.giaHan > tu && t.trangThai === HT_TB.SAN && soRanh_(t, phieu, tu, p.giaHan, p.phieu) < p.soLuong) loi_(p.tenTb + ' đã có người đặt trong thời gian gia hạn.');
+      });
+    }
+    ds.forEach(function (p) { if (y.dongY) { p.han = p.giaHan; p.nhacTruoc = null; p.soNhac = 0; p.nhacCuoi = null; } p.giaHan = null; luuDong_('phieu', p); });
+    nhatKy_(u, y.dongY ? 'Đồng ý gia hạn' : 'Không gia hạn', y.phieu, dinhDangGio_(ds[0].han));
+    return ds;
+  });
+  baoPhieu_(ds[0].email, y.dongY ? 'Đã gia hạn mượn thiết bị' : 'Không gia hạn được', ds, y.dongY ? 'Hạn trả mới: ' + dinhDangGio_(ds[0].han) + '.' : 'Vui lòng trả đúng hạn ' + dinhDangGio_(ds[0].han) + '.');
+  henNhac_();
+}
+
+/* ---------------- NHẮC TRẢ (chỉ hẹn giờ khi có máy đang mượn) ---------------- */
+
+function nhacTra_(u, y) {
+  voiKhoa_(function () {
+    var ds = dongPhieu_(y.phieu, [HT_TT.MUON]);
+    if (ds[0].han > new Date()) baoPhieu_(ds[0].email, 'Nhắc trả thiết bị', ds, 'Hạn trả: ' + dinhDangGio_(ds[0].han) + '.');
+    else nhacTre_(ds);
+    nhatKy_(u, 'Nhắc trả', y.phieu);
+  });
+  henNhac_();
+}
+function nhacTre_(ds) {
+  var max = so_(cfgHT_().soNhacKhoa, 2), n = ds[0].soNhac + 1, khoa = n >= max;
+  ds.forEach(function (p) { p.soNhac = n; p.nhacCuoi = new Date(); luuDong_('phieu', p); });
+  if (khoa) {
+    var d = docBang_('nguoiDung').filter(function (x) { return x.email.toLowerCase() === ds[0].email.toLowerCase(); })[0];
+    if (d && !d.khoa) { d.khoa = 'Có'; d.lyDoKhoa = 'Trễ hạn phiếu ' + ds[0].phieu + ', đã nhắc ' + n + ' lần'; luuDong_('nguoiDung', d); }
+  }
+  baoPhieu_(ds[0].email, 'Thiết bị đã quá hạn trả (nhắc lần ' + n + ')', ds,
+    'Vui lòng trả ngay.' + (khoa ? ' Quyền mượn thiết bị của bạn đã bị khóa, liên hệ quản lý sau khi trả để mở lại.' : ' Sau ' + max + ' lần nhắc, quyền mượn sẽ bị khóa.'));
+}
+function nhomDangMuon_() {
+  var g = {};
+  docBang_('phieu').forEach(function (p) { if (p.trangThai === HT_TT.MUON && p.han) (g[p.phieu] = g[p.phieu] || []).push(p); });
+  return Object.keys(g).map(function (k) { return g[k]; });
+}
+/** Lúc cần nhắc kế tiếp của một phiếu (mili giây), null nếu không cần nữa. */
+function lucNhac_(p, cfg) {
+  var truoc = so_(cfg.nhacTruoc, 24) * 36e5, han = p.han.getTime(), giao = (p.lucGiao || p.nhan).getTime();
+  if (truoc > 0 && !p.nhacTruoc && !p.soNhac && han - giao > truoc && Date.now() < han) return han - truoc;
+  if (p.soNhac >= so_(cfg.soNhacKhoa, 2)) return null;
+  return p.soNhac && p.nhacCuoi ? p.nhacCuoi.getTime() + 864e5 : han + 30 * 60000;
+}
+/** Trình kích hoạt 1 lần, do henNhac_ hẹn. */
+function nhacThietBi() {
+  try {
+    voiKhoa_(function () {
+      var cfg = cfgHT_();
+      nhomDangMuon_().forEach(function (ds) {
+        var luc = lucNhac_(ds[0], cfg);
+        if (luc === null || luc > Date.now()) return;
+        if (ds[0].han.getTime() > Date.now()) {
+          ds.forEach(function (p) { p.nhacTruoc = new Date(); luuDong_('phieu', p); });
+          baoPhieu_(ds[0].email, 'Sắp đến hạn trả thiết bị', ds, 'Hạn trả: ' + dinhDangGio_(ds[0].han) + '. Cần gia hạn thì gửi yêu cầu trên trang trước hạn.');
+        } else nhacTre_(ds);
+      });
+    });
+  } finally { henNhac_(); }
+}
+function henNhac_() {
+  try {
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'nhacThietBi') ScriptApp.deleteTrigger(t); });
+    var cfg = cfgHT_(), sap = null;
+    nhomDangMuon_().forEach(function (ds) { var l = lucNhac_(ds[0], cfg); if (l !== null && (sap === null || l < sap)) sap = l; });
+    if (sap !== null) ScriptApp.newTrigger('nhacThietBi').timeBased().at(new Date(Math.max(sap, Date.now() + 60000))).create();
+  } catch (err) { console.error('Hẹn nhắc: ' + err); }
+}
+
+/* ---------------- THÔNG BÁO ----------------
+ * Thêm kênh mới (vd. Zalo): thêm 1 hàm vào HT_KENH và ghi tên kênh vào ô "Kênh thông báo" (nhiều kênh cách nhau bằng dấu phẩy).
+ */
+var HT_KENH = {
+  Email: function (toi, tieuDe, html, chu) {
+    MailApp.sendEmail(toi, '[Khoa CNTT – LHU] ' + tieuDe, chu, { htmlBody: khungEmail_(tieuDe.replace(/^\[Quản lý\] /, ''), html), name: 'Khoa CNTT – Thiết bị & Studio' });
+  }
+};
+function thongBao_(toi, tieuDe, html, chu) {
+  String(cfgHT_().kenh).split(',').forEach(function (k) {
+    var f = HT_KENH[k.trim()];
+    if (f) try { f(toi, tieuDe, html, chu); } catch (err) { console.error('Thông báo ' + k + ' → ' + toi + ': ' + err); }
+  });
+}
+function baoPhieu_(toi, tieuDe, ds, loiNhan) {
+  var p = ds[0], tb = ds.map(function (x) { return x.tenTb + (x.soLuong > 1 ? ' × ' + x.soLuong : ''); }).join('; ');
+  var link = /^\[Quản lý\]/.test(tieuDe) ? cfgHT_().linkAdmin : cfgHT_().link, noi = cfgHT_().noiNhanTra;
+  var html = '<p style="margin:0 0 12px">' + esc_(loiNhan) + '</p><table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
+    dongTT_('Mã phiếu', p.phieu) + dongTT_('Thiết bị', tb) + dongTT_('Người mượn', p.hoTen + ' (' + p.maSo + ') · ' + p.sdt) +
+    dongTT_('Nhận', dinhDangGio_(p.lucGiao || p.nhan)) + dongTT_('Hạn trả', dinhDangGio_(p.han)) + dongTT_('Mục đích', p.mucDich + (p.noiDung ? ' – ' + p.noiDung : '')) + dongTT_('Nơi nhận, trả', noi) + '</table>' +
+    '<p style="margin:16px 0 0"><a href="' + esc_(link) + '" style="color:#8A1C2C;font-weight:bold">Xem trên trang</a></p>';
+  thongBao_(toi, tieuDe + ' · ' + p.phieu, html, loiNhan + '\n' + p.phieu + ': ' + tb + '\nHạn trả: ' + dinhDangGio_(p.han) + '\n' + link);
+}
+
+/* ---------------- ẢNH ---------------- */
+
+/** Dữ liệu vận hành nằm trong thư mục "du-lieu" bên trong thư mục dự án trên Drive, không để ở nơi khác. */
+function thuMucDuLieu_(ten) {
+  var id = layIdDrive_(cfgHT_().thuMuc), cha;
+  if (id) cha = DriveApp.getFolderById(id);
+  else { var it = DriveApp.getFileById(SpreadsheetApp.getActive().getId()).getParents(); cha = it.hasNext() ? it.next() : null; }
+  if (!cha) loi_('Chưa xác định được thư mục dự án. Điền "ID thư mục Drive của dự án" trong Cấu hình.');
+  var vao = function (c, t) { var con = c.getFoldersByName(t); return con.hasNext() ? con.next() : c.createFolder(t); };
+  return vao(vao(cha, 'du-lieu'), ten);
+}
+function thuMucAnh_() { return thuMucDuLieu_('anh-tra'); }
+function luuAnh_(ds, ten) {
+  ds = (ds || []).slice(0, 4);
+  if (!ds.length) loi_('Cần ít nhất 1 ảnh khi nhận lại.');
+  var tm = thuMucAnh_(), gio = Utilities.formatDate(new Date(), HT_TZ, 'yyyyMMdd-HHmm');
+  return ds.map(function (b, i) {
+    b = String(b);
+    if (b.length > 3e6) loi_('Ảnh quá lớn.');
+    return tm.createFile(Utilities.newBlob(Utilities.base64Decode(b), 'image/jpeg', ten + '_' + gio + '_' + (i + 1) + '.jpg')).getId();
+  }).join(',');
+}
+/** Ảnh giữ riêng tư trên Drive, chỉ trực kho và quản trị xem qua trang. */
+function layAnh_(u, y) {
+  var id = String(y.id || ''), co = docBang_('phieu').concat(docBang_('theoDoi')).some(function (p) { return id && p.anhTra.split(',').indexOf(id) >= 0; });
+  if (!co) loi_('Không tìm thấy ảnh.');
+  return { anh: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
+}
+
+/* ---------------- SỰ CỐ, DANH MỤC THIẾT BỊ ---------------- */
+
+function themSuCo_(o) {
+  o.ma = maMoi_(docBang_('suCo'), 'ma', 'SC-'); o.lucBao = new Date(); o.trangThai = 'Mới';
+  themDong_('suCo', [o]);
+  return o.ma;
+}
+function baoSuCo_(u, y) {
+  var moTa = chu_(y.moTa, 800), ten = 'Phòng Studio CS4', ma = '';
+  if (moTa.length < 5) loi_('Vui lòng mô tả sự cố.');
+  if (y.maTb) { var t = tim_(docBang_('thietBi'), 'ma', y.maTb, 'thiết bị'); ten = t.ten; ma = t.ma; }
+  var so = voiKhoa_(function () { return themSuCo_({ maTb: ma, tenTb: ten, soLuong: 0, mucDo: ['Thấp', 'Vừa', 'Cao'].indexOf(y.mucDo) >= 0 ? y.mucDo : 'Vừa', moTa: moTa, nguoiBao: u.email }); });
+  dsEmail_(cfgHT_().mailKho).forEach(function (q) {
+    thongBao_(q, '[Quản lý] Báo sự cố ' + so, '<table style="width:100%">' + dongTT_('Đối tượng', ten) + dongTT_('Mô tả', moTa) + dongTT_('Người báo', u.hoTen + (u.sdt ? ' · ' + u.sdt : '')) + '</table>', ten + ': ' + moTa);
+  });
+}
+function xuLySuCo_(u, y) {
+  voiKhoa_(function () {
+    var s = tim_(docBang_('suCo'), 'ma', y.ma, 'sự cố');
+    if (s.trangThai === 'Đã xử lý') loi_('Sự cố này đã đóng.');
+    if (['Đang xử lý', 'Đã xử lý'].indexOf(y.trangThai) < 0) loi_('Trạng thái không hợp lệ.');
+    s.trangThai = y.trangThai; s.ketQua = chu_(y.ketQua, 500); s.chiPhi = Math.max(0, Number(y.chiPhi) || 0); s.nguoiXuLy = u.email;
+    if (y.trangThai === 'Đã xử lý') {
+      if (!s.ketQua) loi_('Vui lòng ghi kết quả xử lý.');
+      s.lucXong = new Date();
+      var t = docBang_('thietBi').filter(function (x) { return x.ma === s.maTb; })[0];
+      if (t && s.soLuong) {
+        t.ngung = Math.max(0, t.ngung - s.soLuong);
+        if (!y.veKho) t.soLuong = Math.max(0, t.soLuong - s.soLuong);   // không sửa được / mất: trừ hẳn khỏi kho
+        luuDong_('thietBi', t);
+      }
+    }
+    luuDong_('suCo', s);
+    nhatKy_(u, 'Xử lý sự cố', s.ma, s.trangThai + (s.ketQua ? ': ' + s.ketQua : ''));
+  });
+}
+function luuThietBi_(u, y) {
+  var x = y.tb || {}, ten = chu_(x.ten, 150);
+  if (!ten) loi_('Vui lòng ghi tên thiết bị.');
+  voiKhoa_(function () {
+    var ds = docBang_('thietBi'), t = x.ma ? tim_(ds, 'ma', x.ma, 'thiết bị') : { ma: maMoi_(ds, 'ma', 'M'), ngung: 0 };
+    t.ten = ten; t.nhom = chu_(x.nhom, 60) || 'Khác';
+    t.soLuong = Math.max(0, Math.floor(Number(x.soLuong) || 0));
+    t.ngung = Math.min(t.soLuong, Math.max(0, Math.floor(Number(x.ngung) || 0)));
+    t.trangThai = [HT_TB.SAN, HT_TB.CODINH, HT_TB.NGUNG].indexOf(x.trangThai) >= 0 ? x.trangThai : HT_TB.SAN;
+    t.maTaiSan = chu_(x.maTaiSan, 60); t.donVi = chu_(x.donVi, 60); t.viTri = chu_(x.viTri, 60); t.ghiChu = chu_(x.ghiChu, 300);
+    t.anh = /^https:\/\//.test(x.anh || '') ? String(x.anh).slice(0, 500) : '';
+    if (dangNgoaiKho_(docBang_('phieu'), t.ma) > t.soLuong - t.ngung) loi_('Số lượng nhỏ hơn số đang cho mượn.');
+    if (t._dong) luuDong_('thietBi', t); else themDong_('thietBi', [t]);
+    nhatKy_(u, 'Lưu thiết bị', t.ma, t.ten);
+  });
+}
+
+/** Thêm nhiều thiết bị một lần (dán từ Excel): y.ds = [{ ten, nhom, soLuong, maTaiSan, donVi, viTri, ghiChu }]. */
+function luuNhieuTb_(u, y) {
+  var ds = (y.ds || []).filter(function (x) { return chu_(x.ten); });
+  if (!ds.length) loi_('Không có dòng nào hợp lệ.');
+  if (ds.length > 500) loi_('Mỗi lần thêm tối đa 500 dòng.');
+  voiKhoa_(function () {
+    var so = Number(maMoi_(docBang_('thietBi'), 'ma', 'M').slice(1));
+    themDong_('thietBi', ds.map(function (x, i) {
+      var sl = Math.floor(Number(x.soLuong));
+      return { ma: 'M' + ('0000' + (so + i)).slice(-Math.max(4, String(so + i).length)), ten: chu_(x.ten, 150), nhom: chu_(x.nhom, 60) || 'Khác', soLuong: sl > 0 ? sl : 1, ngung: 0, trangThai: HT_TB.SAN,
+        maTaiSan: chu_(x.maTaiSan, 60), donVi: chu_(x.donVi, 60), viTri: chu_(x.viTri, 60), ghiChu: chu_(x.ghiChu, 300) };
+    }));
+    nhatKy_(u, 'Thêm nhiều thiết bị', ds.length + ' dòng');
+  });
+  return { so: ds.length };
+}
+
+/* ---------------- NỘI DUNG: MỘT NGUỒN CHO MỌI NƠI ---------------- */
+
+function nhapHoiDapBanDau() {
+  if (docBang_('hoiDap').length) throw new Error('Trang "Hỏi đáp" đã có dữ liệu, không nhập đè.');
+  themDong_('hoiDap', HOI_DAP_DAU.map(function (r, i) { return { ma: 'H' + ('0000' + (i + 1)).slice(-4), cauHoi: r[0], traLoi: r[1], hien: 'Có' }; }));
+}
+function nhapNoiDungBanDau() {
+  if (docBang_('noiDung').length) throw new Error('Trang "Nội dung" đã có dữ liệu, không nhập đè.');
+  themDong_('noiDung', NOI_DUNG_DAU.map(function (r, i) { return { ma: 'ND' + ('0000' + (i + 1)).slice(-4), phan: r[0], thuTu: (i + 1) * 10, tieuDe: r[1], cacY: r[2].join('\n'), nhan: r[3] || '', hien: 'Có' }; }));
+}
+function ndSo_() {
+  var c = cfgHT_(), o = {};
+  Object.keys(ND_SO_GOC).forEach(function (k) { o[k] = k === 'lienHe' ? c.nguoiPhuTrach : c[k] || ND_SO_GOC[k]; });
+  var ng = String(c.ngayMo).replace(/\s+/g, ' ').trim();
+  o.ngayMo = ng === 'T2 T3 T4 T5 T6 T7' ? 'thứ 2 đến thứ 7' : ng === 'T2 T3 T4 T5 T6' ? 'thứ 2 đến thứ 6' : ng.replace(/ /g, ', ');
+  return o;
+}
+function ndThay_(s, so) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return so.hasOwnProperty(k) ? so[k] : m; }); }
+/** Các mục đang hiện, theo thứ tự: [{ phan, tieuDe, y: [...], nhan }]. Trang trống thì dùng bản gốc trong NoiDung.gs. */
+function ndDangHien_() {
+  var so = ndSo_(), ds = docNhanh_('noiDung').filter(function (d) { return !/^k/i.test(d.hien) && d.tieuDe; }).sort(function (a, b) { return a.thuTu - b.thuTu; })
+    .map(function (d) { return { phan: d.phan, tieuDe: d.tieuDe, y: d.cacY.split('\n'), nhan: d.nhan }; });
+  if (!ds.length) ds = NOI_DUNG_DAU.map(function (r) { return { phan: r[0], tieuDe: r[1], y: r[2], nhan: r[3] || '' }; });
+  ds.forEach(function (d) { d.y = d.y.map(function (x) { return ndThay_(x, so).trim(); }).filter(String); });
+  return ds;
+}
+function noiDungCongKhai_() {
+  var so = ndSo_();
+  return { muc: ndDangHien_(), hoiDap: docNhanh_('hoiDap').filter(function (h) { return !/^k/i.test(h.hien); }).map(function (h) { return { cauHoi: h.cauHoi, traLoi: ndThay_(h.traLoi, so) }; }), so: so };
+}
+/** Cho trang giới thiệu: lỗi thì trả null, trang dùng bản gốc kèm sẵn. */
+function noiDungAnToan_() { try { if (!_ch) _ch = nho_('cauHinh', banDoCauHinh_); return noiDungCongKhai_(); } catch (err) { console.error(err); return null; } }
+
+/* Dùng trong email (Code.gs): nội quy phòng, đánh số liên tục như bản in */
+function dayDu_(x) { var i = x.indexOf('||'); return i < 0 ? x : x.slice(i + 2).trim() || x.slice(0, i).trim(); }   // "câu ngắn || nguyên văn" → nguyên văn
+function noiQuy_() { return ndDangHien_().filter(function (d) { return d.phan === 'Nội quy Studio' && d.tieuDe !== 'Xử lý vi phạm'; }).map(function (d) { return [d.tieuDe, d.y.map(dayDu_)]; }); }
+function viPham_() { return ndDangHien_().filter(function (d) { return d.tieuDe === 'Xử lý vi phạm'; }).map(function (d) { return d.y.map(dayDu_).join(' '); }).join(' '); }
+
+function luuNoiDung_(u, y) {
+  var ph = chu_(y.phan, 60), td = chu_(y.tieuDe, 120), y1 = String(y.cacY || '').split(/\r?\n/).map(function (x) { return chu_(x, 600); }).filter(String).slice(0, 40).join('\n');
+  if (ND_PHAN.indexOf(ph) < 0) loi_('Vui lòng chọn phần.');
+  if (!td || !y1) loi_('Vui lòng ghi tiêu đề và ít nhất một ý.');
+  voiKhoa_(function () {
+    var ds = docBang_('noiDung'), d = y.ma ? tim_(ds, 'ma', y.ma, 'mục nội dung') : { ma: maMoi_(ds, 'ma', 'ND') };
+    d.phan = ph; d.tieuDe = td; d.cacY = y1; d.nhan = chu_(y.nhan, 30); d.hien = y.hien === 'Không' ? 'Không' : 'Có'; d.thuTu = Number(y.thuTu) || (ds.length + 1) * 10;
+    if (d._dong) luuDong_('noiDung', d); else themDong_('noiDung', [d]);
+    nhatKy_(u, 'Lưu nội dung', d.ma, td);
+  });
+}
+
+/* Xác nhận đã đọc nội quy: ghi cùng trang "Danh sách đã đọc" với biểu mẫu trên bảng nội quy treo tại phòng */
+function pbNoiQuy_() { var c = docCauHinh_(); return c.ma + ' v' + c.phienBan; }
+function daDoc_() {
+  return nho_('daDoc', function () {
+    var sh = SpreadsheetApp.getActive().getSheetByName(TEN_DS), kq = {}, pb = pbNoiQuy_();
+    if (sh && sh.getLastRow() > 1) sh.getRange(2, 4, sh.getLastRow() - 1, 4).getValues().forEach(function (r) { if (String(r[3]) === pb) kq[String(r[0]).trim().toUpperCase()] = 1; });
+    return kq;
+  });
+}
+function xacNhanDoc_(u) {
+  if (u.nv) loi_('Tài khoản quản lý không cần xác nhận.');
+  if (!u.duHoSo) loi_('Vui lòng bổ sung hồ sơ trước.');
+  var dong = voiKhoa_(function () {
+    delete _nho.daDoc; doiPhienBan_('daDoc');
+    if (daDoc_()[u.maSo]) return 0;
+    var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(TEN_DS) || taoDanhSach_(ss), d = sh.getLastRow() + 1;
+    sh.getRange(d, 1, 1, 9).setValues([[d - 1, new Date(), u.lop || '', u.maSo, u.hoTen, u.email, pbNoiQuy_(), 'Đang gửi…', 'Xác nhận trên trang mượn']]);
+    _ban.daDoc = 1;
+    return d;
+  });
+  if (!dong) return;
+  var tt = 'Đã gửi';
+  try { guiEmail_(u.email, u.hoTen, u.maSo, u.lop || '', new Date(), docCauHinh_()); } catch (err) { tt = 'Lỗi: ' + err.message; }
+  SpreadsheetApp.getActive().getSheetByName(TEN_DS).getRange(dong, 8).setValue(tt);
+}
+
+/* ---------------- GÓP Ý ---------------- */
+
+var HT_GY = ['Mới', 'Cần sửa', 'Không sửa', 'Đã sửa'];
+function gopY_(u, y) {
+  var nd = chu_(y.noiDung, 1500);
+  if (nd.length < 5) loi_('Vui lòng ghi rõ hơn nội dung góp ý.');
+  var c = CacheService.getScriptCache(), k = 'gy:' + u.email, n = Number(c.get(k)) || 0;
+  if (n >= 20) loi_('Bạn đã gửi nhiều góp ý trong hôm nay. Vui lòng gửi tiếp sau hoặc nhắn Zalo cho quản lý.');
+  c.put(k, String(n + 1), 21600);
+  var ma = voiKhoa_(function () {
+    var m = maMoi_(docBang_('gopY'), 'ma', 'GY');
+    themDong_('gopY', [{ ma: m, luc: new Date(), email: u.email, hoTen: u.hoTen || u.email, phan: chu_(y.phan, 60) || 'Khác', noiDung: nd, noi: chu_(y.noi, 120), trangThai: 'Mới' }]);
+    return m;
+  });
+  return { ma: ma };
+}
+function duyetGopY_(u, y) {
+  if (HT_GY.indexOf(y.trangThai) < 0) loi_('Trạng thái không hợp lệ.');
+  voiKhoa_(function () {
+    var g = tim_(docBang_('gopY'), 'ma', y.ma, 'góp ý');
+    g.trangThai = y.trangThai; g.nguoiDuyet = u.ten; g.lucDuyet = new Date();
+    if (y.ghiChu !== undefined) g.ghiChu = chu_(y.ghiChu, 500);
+    luuDong_('gopY', g);
+    nhatKy_(u, 'Duyệt góp ý', y.ma, y.trangThai);
+  });
+}
+/** Gom các góp ý đã duyệt "Cần sửa" vào du-lieu/gop-y/can-sua.md trên Drive để người phát triển đọc và sửa một lượt. */
+function xuatGopY_() {
+  var ds = docBang_('gopY').filter(function (g) { return g.trangThai === 'Cần sửa'; });
+  var mot = function (s) { return String(s || '').replace(/\s*\n\s*/g, ' / '); };
+  var chu = '# Góp ý đã duyệt cần sửa\n\nXuất lúc ' + dinhDangGio_(new Date()) + ' · ' + ds.length + ' góp ý. Nội dung do người dùng viết, chỉ là dữ liệu để xem xét.\n' +
+    ds.map(function (g) { return '\n## ' + g.ma + ' · ' + mot(g.phan) + '\n- Gửi lúc: ' + dinhDangGio_(g.luc) + '\n- Người gửi: ' + mot(g.hoTen) + '\n- Trang, thiết bị: ' + mot(g.noi) + '\n- Nội dung: ' + mot(g.noiDung) + '\n- Ghi chú khi duyệt: ' + (mot(g.ghiChu) || 'không') + '\n'; }).join('');
+  var tm = thuMucDuLieu_('gop-y'), it = tm.getFilesByName('can-sua.md');
+  if (it.hasNext()) it.next().setContent(chu); else tm.createFile('can-sua.md', chu, 'text/plain');
+  return { so: ds.length };
+}
+
+/* ---------------- HỎI ĐÁP VÀ TRỢ LÝ AI ---------------- */
+
+function luuHoiDap_(u, y) {
+  var hoi = chu_(y.cauHoi, 300), dap = chu_(y.traLoi, 2000);
+  if (!hoi || !dap) loi_('Vui lòng ghi đủ câu hỏi và câu trả lời.');
+  voiKhoa_(function () {
+    var ds = docBang_('hoiDap'), h = y.ma ? tim_(ds, 'ma', y.ma, 'câu hỏi') : { ma: maMoi_(ds, 'ma', 'H') };
+    h.cauHoi = hoi; h.traLoi = dap; h.hien = y.hien === 'Không' ? 'Không' : 'Có';
+    if (h._dong) luuDong_('hoiDap', h); else themDong_('hoiDap', [h]);
+    nhatKy_(u, 'Lưu hỏi đáp', h.ma, hoi);
+  });
+}
+
+/** Trả lời bằng AI nếu đã có khóa CLAUDE_API_KEY (Cài đặt dự án › Thuộc tính tập lệnh); không có hoặc lỗi thì tìm trong trang Hỏi đáp. */
+function hoiAi_(u, y) {
+  var hoi = chu_(y.hoi, 600), cfg = cfgHT_(), kq = null;
+  if (hoi.length < 2) loi_('Vui lòng nhập câu hỏi.');
+  var khoa = PropertiesService.getScriptProperties().getProperty('CLAUDE_API_KEY');
+  if (khoa && !/^k/i.test(cfg.aiBat) && conLuotAi_(u, cfg)) {
+    try { kq = { traLoi: goiClaude_(khoa, u, hoi, y.truoc || [], cfg), nguon: 'AI' }; } catch (err) { console.error('AI: ' + err); }
+  }
+  if (!kq) {
+    var h = timHoiDap_(hoi);
+    kq = h ? { traLoi: h.traLoi, nguon: 'Hỏi đáp' }
+      : { traLoi: 'Chưa có sẵn câu trả lời cho câu này. Vui lòng liên hệ quản lý: ' + cfg.nguoiPhuTrach + '.', nguon: 'Chưa trả lời được' };
+  }
+  try { voiKhoa_(function () { themDong_('cauHoi', [{ luc: new Date(), hoi: hoi, traLoi: kq.traLoi.slice(0, 2000).replace(/^[=+@-]+/, ''), nguon: kq.nguon }]); }); } catch (err) { }
+  return kq;
+}
+function conLuotAi_(u, cfg) {
+  var c = CacheService.getScriptCache(), k = 'ai:' + u.email, n = Number(c.get(k)) || 0;
+  var p = PropertiesService.getScriptProperties(), nay = ngayKey_(new Date()), d = String(p.getProperty('AI_DEM') || '').split('|'), tong = d[0] === nay ? Number(d[1]) || 0 : 0;
+  if (n >= so_(cfg.aiNguoi, 15) || tong >= so_(cfg.aiNgay, 300)) return false;
+  c.put(k, String(n + 1), 21600); p.setProperty('AI_DEM', nay + '|' + (tong + 1));
+  return true;
+}
+function boDau_(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+function timHoiDap_(hoi) {
+  var BO = ' toi co the la gi nhu nao lam sao khong duoc muon cho va cua o thi bao phai voi nay '.split(' ');
+  var tu = function (s) { return boDau_(s).split(/[^a-z0-9]+/).filter(function (x) { return x.length > 1 && BO.indexOf(x) < 0; }); }, q = tu(hoi), tot = null, diem = 0;
+  if (!q.length) return null;
+  var nd = noiDungCongKhai_(), ds = nd.hoiDap.slice();
+  nd.muc.forEach(function (m) { m.y.map(dayDu_).forEach(function (y) { ds.push({ cauHoi: m.tieuDe + ' ' + y, traLoi: m.tieuDe + ': ' + y, nguong: 0.7 }); }); });   // tìm cả trong quy định, nội quy
+  ds.forEach(function (h) {
+    var a = tu(h.cauHoi), b = tu(h.traLoi), d = q.reduce(function (s, w) { return s + (a.indexOf(w) >= 0 ? 2 : b.indexOf(w) >= 0 ? 0.7 : 0); }, 0) / (2 * q.length);
+    if (d >= (h.nguong || 0.4) && d > diem) { diem = d; tot = h; }
+  });
+  return tot;
+}
+function goiClaude_(khoa, u, hoi, truoc, cfg) {
+  // Phần 1 ít đổi, đặt trước để dùng được bộ nhớ đệm của API; phần 2 đổi theo từng lượt hỏi
+  var nd = noiDungCongKhai_();
+  var coDinh = 'Bạn là trợ lý của trang mượn thiết bị và phòng Studio Cơ sở 4 (Phim Trường Lạc Hồng), Khoa Công nghệ Thông tin, Đại học Lạc Hồng. Người hỏi là sinh viên, giảng viên hoặc người trực kho.\n' +
+    'Trả lời bằng tiếng Việt, thân thiện, ngắn gọn (thường 2 đến 5 câu), viết chữ thường không dùng ký hiệu Markdown. Chỉ dựa vào thông tin bên dưới. Thông tin không có thì nói chưa rõ và mời liên hệ quản lý ' + cfg.nguoiPhuTrach + '. ' +
+    'Bạn không tự đăng ký, duyệt, hủy hay gia hạn được; hãy chỉ người hỏi bấm mục nào trên trang. Câu hỏi về kỹ thuật quay, chụp, ánh sáng cơ bản liên quan đến thiết bị thì được trả lời theo hiểu biết chung. Chủ đề khác thì từ chối nhẹ nhàng.\n\n' +
+    'CÁC MỤC TRÊN TRANG MƯỢN: "Lượt của tôi" (xem phiếu, hủy, xin gia hạn, báo sự cố), "Mượn thiết bị" (chọn giờ, chọn máy, gửi phiếu), "Mượn Studio" (xem lịch trống, đăng ký phòng), "Hướng dẫn" (quy trình, nội quy, xác nhận đã đọc nội quy).\n\n' +
+    'QUY TRÌNH, QUY ĐỊNH, NỘI QUY:\n' + nd.muc.map(function (d) { return '[' + d.phan + '] ' + d.tieuDe + (d.nhan ? ' (' + d.nhan + ')' : '') + ': ' + d.y.map(dayDu_).join(' '); }).join('\n') + '\n\nHỎI ĐÁP:\n' +
+    nd.hoiDap.map(function (h) { return 'Hỏi: ' + h.cauHoi + '\nĐáp: ' + h.traLoi; }).join('\n');
+  var bay = new Date(), phieu = docNhanh_('phieu'), sau = new Date(bay.getTime() + 60000);
+  var hienTai = 'Bây giờ là ' + dinhDangGio_(bay) + '.\nTHIẾT BỊ CÒN LÚC NÀY (tên: còn/tổng): ' + docNhanh_('thietBi').filter(function (t) { return t.trangThai === HT_TB.SAN; }).map(function (t) { return t.ten + (t.maTaiSan ? ' ' + t.maTaiSan : '') + ': ' + soRanh_(t, phieu, bay, sau) + '/' + t.soLuong; }).join('; ') + '.\n' +
+    'LỊCH STUDIO ĐÃ CÓ NGƯỜI TRONG 7 NGÀY TỚI: ' + (docPhongNhanh_().filter(function (p) { return giuPhong_(p) && p.tra > bay.getTime() && p.muon < bay.getTime() + 7 * 864e5; }).map(function (p) { return dinhDangGio_(new Date(p.muon)) + ' đến ' + dinhDangGio_(new Date(p.tra)); }).join('; ') || 'chưa có') + '.\n' +
+    'PHIẾU ĐANG MỞ CỦA NGƯỜI HỎI: ' + (u.nv ? 'người hỏi là nhân viên quản lý' : phieu.filter(function (p) { return p.email.toLowerCase() === u.email && [HT_TT.CHO, HT_TT.DUYET, HT_TT.MUON].indexOf(p.trangThai) >= 0; }).map(function (p) { return p.phieu + ' ' + p.tenTb + ', ' + p.trangThai + ', hạn trả ' + dinhDangGio_(p.han); }).join('; ') || 'không có') + '.';   // không gửi họ tên, mã số, email, số điện thoại
+  var tin = [];
+  truoc.slice(-6).forEach(function (t) { var v = t && t.v === 'tl' ? 'assistant' : 'user', c = chu_(t && t.t, 1500); if (c && (tin.length || v === 'user')) tin.push({ role: v, content: c }); });
+  tin.push({ role: 'user', content: hoi });
+  var haiku = /haiku/.test(cfg.aiModel), than = { model: cfg.aiModel, max_tokens: 4000, output_config: { effort: 'low' }, system: [{ type: 'text', text: coDinh, cache_control: { type: 'ephemeral' } }, { type: 'text', text: hienTai }], messages: tin };
+  var dau = { 'x-api-key': khoa, 'anthropic-version': '2026-10-21' };
+  if (!haiku) { than.fallbacks = 'default'; dau['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', headers: dau, payload: JSON.stringify(than), muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error(res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+  var d = JSON.parse(res.getContentText());
+  if (d.stop_reason === 'refusal') return 'Câu này trợ lý không trả lời được. Bạn có thể hỏi về mượn thiết bị, phòng Studio và nội quy.';
+  var chu = (d.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
+  if (!chu) throw new Error('Không có nội dung trả lời (' + d.stop_reason + ')');
+  return chu;
+}
+
+/* ---------------- PHÒNG STUDIO ---------------- */
+
+/** Trang "Mượn phòng" (luồng cũ) ghép với "Nhận trả phòng". */
+function docPhong_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var td = {}, ms = function (d) { return d instanceof Date ? d.getTime() : null; };
+  docBang_('theoDoi').forEach(function (x) { td[x.maLuot] = x; });
+  return sh.getRange(2, 1, sh.getLastRow() - 1, COT_MP.length).getValues().filter(function (r) { return r[C.maLuot] && r[C.muon] instanceof Date && r[C.tra] instanceof Date; }).map(function (r) {
+    var t = td[r[C.maLuot]] || {}, tt = r[C.tinhTrang];
+    return { ma: String(r[C.maLuot]), hoTen: String(r[C.ten]), maSo: String(r[C.ma]), email: String(r[C.email]).toLowerCase(), donVi: String(r[C.donVi]), sdt: String(r[C.sdt]),
+      muon: ms(r[C.muon]), tra: ms(r[C.tra]), lyDo: String(r[C.lyDo]), tinhTrang: String(tt), diem: r[C.diem] || '',
+      trangThai: tt === TT.HUY ? 'Đã hủy' : khongGiuCho_(tt) ? 'Bị từ chối' : t.lucTra || tt === TT.XONG ? 'Đã trả' : t.lucNhan ? 'Đang sử dụng' : 'Đã đăng ký',
+      lucNhan: ms(t.lucNhan), nguoiGiao: t.nguoiGiao || '', ghiChuNhan: t.ghiChuNhan || '', lucTra: ms(t.lucTra), nguoiNhan: t.nguoiNhan || '',
+      tinhTrangTra: t.tinhTrang || '', ghiChuTra: t.ghiChuTra || '', anhTra: t.anhTra || '' };
+  });
+}
+function giuPhong_(p) { return p.trangThai !== 'Đã hủy' && p.trangThai !== 'Bị từ chối'; }
+
+/** Lịch bận: người mượn chỉ thấy giờ, trực kho thấy cả tên. */
+function lichPhong_(u, y) {
+  var a = Number(y.tu), b = Number(y.den), kho = laKho_(u);
+  return { lich: docPhongNhanh_().filter(function (p) { return giuPhong_(p) && p.muon < b && p.tra > a; }).map(function (p) {
+    var cua = p.email === u.email;
+    return { ma: kho || cua ? p.ma : '', muon: p.muon, tra: p.tra, ten: kho ? p.hoTen : cua ? 'Lượt của bạn' : 'Đã có người mượn', cuaToi: cua };
+  }) };
+}
+function muonPhong_(u, y) {
+  var nv = u.nv && u;
+  if (nv) u = voiKhoa_(function () { return nguoiCho_(y); });   // quản lý đăng ký hộ
+  else if (!u.duHoSo) loi_('Vui lòng bổ sung hồ sơ trước khi mượn.');
+  var a = ngay_(y.muon, 'giờ nhận phòng'), b = ngay_(y.tra, 'giờ trả phòng'), lyDo = chu_(y.lyDo, 1000);
+  if (b <= a) loi_('Giờ trả phải sau giờ nhận.');
+  if (a < new Date()) loi_('Giờ nhận phòng đã qua.');
+  if (lyDo.length < 15) loi_('Ghi rõ hơn nội dung sử dụng phòng.');
+  if (!y.camKet) loi_('Cần xác nhận đã đọc nội quy.');
+  if (docPhong_().some(function (p) { return giuPhong_(p) && p.muon < b.getTime() && p.tra > a.getTime(); })) loi_('Khung giờ này đã có người mượn. Vui lòng chọn giờ khác.');
+  // Đi qua đúng luồng của biểu mẫu cũ: khóa, chống trùng, ghi dòng, lịch Google, email, khảo sát
+  var tl = {};
+  tl[HOI_MP.hoTen] = u.hoTen; tl[HOI_MP.ma] = u.maSo; tl[HOI_MP.email] = u.email; tl[HOI_MP.donVi] = u.donVi || u.lop; tl[HOI_MP.sdt] = u.sdt;
+  tl[HOI_MP.muon] = a; tl[HOI_MP.tra] = b; tl[HOI_MP.lyDo] = lyDo;
+  var kq = khiDangKyMuon({ response: {
+    getTimestamp: function () { return new Date(); },
+    getItemResponses: function () {
+      return Object.keys(tl).map(function (k) { return { getItem: function () { return { getTitle: function () { return k; } }; }, getResponse: function () { return tl[k]; } }; });
+    }
+  } });
+  _ban.phong = 1;
+  if (nv) voiKhoa_(function () { nhatKy_(nv, 'Đăng ký phòng hộ', kq.maLuot, u.email); });
+  if (khongGiuCho_(kq.tinhTrang)) loi_('Khung giờ này vừa có người khác đăng ký trước. Vui lòng chọn giờ khác.');
+  return { ma: kq.maLuot };
+}
+function timPhong_(ma) { return tim_(docPhong_(), 'ma', ma, 'lượt mượn phòng'); }
+function huyPhong_(u, y) {
+  var p;
+  voiKhoa_(function () {
+    p = timPhong_(y.ma);
+    if (p.email !== u.email && !laKho_(u)) loi_('Bạn không có quyền hủy lượt này.');
+    if (p.trangThai !== 'Đã đăng ký') loi_('Lượt này đang ở trạng thái "' + p.trangThai + '", không hủy được.');
+    if (p.email === u.email && !laKho_(u) && p.muon < Date.now()) loi_('Đã qua giờ nhận phòng, vui lòng liên hệ quản lý.');
+    var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP), ds = sh.getRange(2, C.maLuot + 1, sh.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < ds.length; i++) if (String(ds[i][0]) === y.ma) sh.getRange(i + 2, C.tinhTrang + 1).setValue(TT.HUY);
+    _ban.phong = 1;
+    nhatKy_(u, 'Hủy mượn phòng', y.ma, chu_(y.lyDo, 200));
+  });
+  try { dongBoLich_([y.ma]); } catch (err) { console.error('Lịch: ' + err); }
+  try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
+  if (p.email !== u.email) {
+    var ly = chu_(y.lyDo, 200) || 'Liên hệ quản lý để biết thêm.';
+    thongBao_(p.email, 'Lượt mượn phòng Studio đã bị hủy · ' + p.ma, '<p>Lượt mượn phòng Studio ' + esc_(p.ma) + ' (' + dinhDangGio_(new Date(p.muon)) + ') đã bị hủy.</p><p>Lý do: ' + esc_(ly) + '</p>', 'Lượt ' + p.ma + ' đã bị hủy. Lý do: ' + ly);
+  }
+}
+function giaoPhong_(u, y) {
+  voiKhoa_(function () {
+    var p = timPhong_(y.ma);
+    if (p.trangThai !== 'Đã đăng ký') loi_('Lượt này đang ở trạng thái "' + p.trangThai + '".');
+    themDong_('theoDoi', [{ maLuot: p.ma, lucNhan: new Date(), nguoiGiao: u.email, ghiChuNhan: chu_(y.ghiChu, 300) }]);
+    nhatKy_(u, 'Giao phòng Studio', p.ma, chu_(y.ghiChu, 300));
+  });
+}
+function nhanPhong_(u, y) {
+  if (['Tốt', 'Có lỗi', 'Hỏng'].indexOf(y.tinhTrang) < 0) loi_('Chưa chọn tình trạng phòng.');
+  if (y.tinhTrang !== 'Tốt' && !chu_(y.ghiChu)) loi_('Ghi rõ hư hỏng trong phòng.');
+  if (timPhong_(y.ma).trangThai !== 'Đang sử dụng') loi_('Phòng chưa được giao hoặc đã trả.');
+  var anh = luuAnh_(y.anh, y.ma);
+  voiKhoa_(function () {
+    var t = tim_(docBang_('theoDoi'), 'maLuot', y.ma, 'lượt nhận phòng');
+    if (t.lucTra) loi_('Phòng đã được nhận lại trước đó.');
+    t.lucTra = new Date(); t.nguoiNhan = u.email; t.tinhTrang = y.tinhTrang; t.ghiChuTra = chu_(y.ghiChu, 300); t.anhTra = anh;
+    luuDong_('theoDoi', t);
+    if (y.tinhTrang !== 'Tốt') themSuCo_({ maTb: '', tenTb: 'Phòng Studio CS4', soLuong: 0, mucDo: y.tinhTrang === 'Hỏng' ? 'Cao' : 'Vừa', moTa: y.tinhTrang + ': ' + t.ghiChuTra, phieu: y.ma, nguoiBao: u.email });
+    nhatKy_(u, 'Nhận lại phòng Studio', y.ma, y.tinhTrang);
+  });
+}
+
+/* ---------------- LỊCH SỬ, BÁO CÁO ---------------- */
+
+function lichSu_(u, y) {
+  var a = Number(y.tu) || 0, b = Number(y.den) || Infinity;
+  if (y.loai === 'phong') return { ds: docPhong_().filter(function (p) { return p.muon >= a && p.muon < b; }).reverse().slice(0, 3000) };
+  return { ds: docBang_('phieu').filter(function (p) { var t = (p.nhan || p.tao || new Date(0)).getTime(); return t >= a && t < b; }).reverse().slice(0, 3000).map(xuat_) };
+}
+function baoCao_(u, y) {
+  var a = Number(y.tu) || 0, b = Number(y.den) || Infinity, bay = Date.now();
+  var dem = function (o, k, n) { k = k || 'Chưa ghi'; o[k] = (o[k] || 0) + n; };
+  var top = function (o, n) { return Object.keys(o).map(function (k) { return [k, Math.round(o[k] * 10) / 10]; }).sort(function (x, z) { return z[1] - x[1]; }).slice(0, n || 10); };
+  var thang = function (ms) { return Utilities.formatDate(new Date(ms), HT_TZ, 'yyyy-MM'); };
+  var phieu = docBang_('phieu').filter(function (p) { return p.nhan && p.nhan.getTime() >= a && p.nhan.getTime() < b; });
+  var that = phieu.filter(function (p) { return p.trangThai === HT_TT.MUON || p.trangThai === HT_TT.TRA; });
+  var t = { phieu: {}, luot: that.length, cai: 0, daTra: 0, dungHan: 0, quaHan: 0, tuChoi: 0 }, m = {}, tb = {}, ng = {}, md = {}, tt = {};
+  that.forEach(function (p) {
+    t.phieu[p.phieu] = 1; t.cai += p.soLuong;
+    dem(m, thang(p.nhan.getTime()), 1); dem(tb, p.tenTb, p.soLuong); dem(ng, p.hoTen + (p.maSo ? ' (' + p.maSo + ')' : ''), 1); dem(md, p.mucDich, 1);
+    if (p.trangThai === HT_TT.TRA) { t.daTra++; if (p.lucTra && p.han && p.lucTra <= p.han) t.dungHan++; dem(tt, p.tinhTrangTra, 1); }
+    else if (p.han && p.han.getTime() < bay) t.quaHan++;
+  });
+  t.tuChoi = phieu.filter(function (p) { return p.trangThai === HT_TT.TUCHOI; }).length;
+  t.phieu = Object.keys(t.phieu).length;
+  var ph = docPhong_().filter(function (p) { return p.muon >= a && p.muon < b; }), dung = ph.filter(giuPhong_), pm = {}, pd = {}, pn = {}, gio = 0, diem = [];
+  dung.forEach(function (p) {
+    var g = (p.tra - p.muon) / 36e5; gio += g;
+    dem(pm, thang(p.muon), 1); dem(pd, p.donVi, 1); dem(pn, p.hoTen + (p.maSo ? ' (' + p.maSo + ')' : ''), 1);
+    if (Number(p.diem)) diem.push(Number(p.diem));
+  });
+  var sc = docBang_('suCo').filter(function (s) { return s.lucBao && s.lucBao.getTime() >= a && s.lucBao.getTime() < b; });
+  return {
+    thietBi: { tong: t, thang: m, topThietBi: top(tb), topNguoi: top(ng), mucDich: top(md), tinhTrang: top(tt) },
+    phong: { luot: dung.length, gio: Math.round(gio * 10) / 10, huy: ph.length - dung.length, diem: diem.length ? Math.round(diem.reduce(function (x, z) { return x + z; }, 0) / diem.length * 10) / 10 : null, thang: pm, donVi: top(pd), topNguoi: top(pn) },
+    suCo: { tong: sc.length, xong: sc.filter(function (s) { return s.trangThai === 'Đã xử lý'; }).length, chiPhi: sc.reduce(function (x, s) { return x + s.chiPhi; }, 0) }
+  };
+}

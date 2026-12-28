@@ -24,41 +24,7 @@ var CAU_HOI = {
   camKet: 'Cam kết'
 };
 
-var NOI_QUY = [
-  ['PHÔNG VÔ CỰC (NỀN TRẮNG)', [
-    'Cởi giày, dép trước khi bước vào phông.',
-    'Không kéo, mang vật nặng (bàn, ghế, chân máy, đèn…) vào phông khi chưa có giảng viên/người phụ trách giám sát — dễ trầy xước.',
-    'KHÔNG ĐI SÂU VÀO PHẦN CONG cuối phông: khu vực này yếu, dễ bể. Người làm hư hỏng phải chịu hoàn toàn trách nhiệm.',
-    'Không dán băng keo, viết, vẽ lên bề mặt phông.']],
-  ['TỦ ĐỒ CÁ NHÂN', [
-    'Cất đồ dùng cá nhân vào tủ. Không lấy chìa khóa ra khỏi tủ, tránh làm mất hoặc thất lạc.',
-    'Tự bảo quản tài sản có giá trị; không để đồ trong tủ qua đêm.']],
-  ['THIẾT BỊ TRONG PHÒNG', [
-    'Remote, bộ điều khiển của phòng: dùng xong để lại đúng vị trí cũ.',
-    'Loa chỉ phục vụ học tập, giảng dạy, không dùng việc cá nhân; dùng xong trả về vị trí cũ.',
-    'Thiết bị truyền thông, chân máy, đèn, vật dụng trong phòng: không mang ra ngoài, không tự ý đổi vị trí khi chưa được giảng viên/người phụ trách cho phép.',
-    'Thiết bị mượn (không cố định trong phòng): học xong mang trả lại người phụ trách tại nơi đã mượn.',
-    'Phát hiện hư hỏng, mất mát: báo ngay cho người phụ trách, không tự ý sửa chữa.']],
-  ['PHÔNG NỀN TREO', [
-    'Kéo phông nhẹ nhàng, vừa đủ dùng; không giật mạnh.',
-    'Dùng xong cuộn lên, trả về vị trí cũ.']],
-  ['KHU VỰC GHẾ NGỒI', [
-    'Không đứng, giẫm lên ghế.',
-    'Trước khi ra về, xếp ghế ngay ngắn về vị trí cũ, không để lộn xộn.']],
-  ['VỆ SINH, TRẬT TỰ & HÌNH ẢNH', [
-    'Không ăn uống đồ có mùi, không xả rác trong phòng.',
-    'Không chạy nhảy, nói lớn tiếng — tránh ảnh hưởng các phòng ban bên dưới.',
-    'Không vẽ, viết, dán bất kỳ vật gì lên tường.',
-    'Không quay, chụp, đăng tải hình ảnh người khác khi chưa được đồng ý.']],
-  ['AN TOÀN ĐIỆN & PHÒNG CHÁY', [
-    'Không tự ý câu nối điện, cắm thiết bị công suất lớn; dây điện đi gọn, không vắt ngang lối đi.',
-    'Không chạm ổ điện, thiết bị khi tay ướt; không che phủ đèn đang bật.',
-    'Không hút thuốc, không dùng lửa, khói hay mang chất dễ cháy vào phòng.',
-    'Chân máy, đèn phải mở chân vững. Không leo trèo, không tự chỉnh khung đèn, ống treo phông trên trần.',
-    'Không để đồ chắn cửa. Có sự cố điện, cháy: ngắt điện, rời phòng, báo ngay.']]
-];
-
-var GHI_CHU_VI_PHAM = 'Trường hợp vi phạm sẽ bị xử lý theo quy định của Khoa và Nhà trường. Làm hư hỏng, mất mát tài sản phải bồi thường theo giá trị thực tế.';
+// Nội quy và mọi hướng dẫn nằm ở trang "Nội dung" (bản gốc: NoiDung.gs), sửa trong trang admin.
 
 /* ---------------- CÀI ĐẶT ---------------- */
 
@@ -213,7 +179,7 @@ function guiEmail_(email, hoTen, mssv, lop, thoiGian, cfg) {
   var pb = cfg.ma + ' · Phiên bản ' + cfg.phienBan + ' · Ban hành ngày ' + cfg.ngay;
   var ngayXN = Utilities.formatDate(thoiGian, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
   var stt = 0;
-  var dsHtml = NOI_QUY.map(function (muc) {
+  var dsHtml = noiQuy_().map(function (muc) {
     var items = muc[1].map(function (d) {
       stt++;
       return '<tr><td style="vertical-align:top;padding:3px 10px 3px 0;color:#1D4F9F;font-weight:bold">' + stt + '.</td><td style="padding:3px 0;color:#3A2A22">' + esc_(d) + '</td></tr>';
@@ -224,8 +190,8 @@ function guiEmail_(email, hoTen, mssv, lop, thoiGian, cfg) {
   var pdfLink = cfg.pdf ? '<p style="margin:14px 0 0">Bản PDF nội quy: <a href="' + esc_(cfg.pdf) + '" style="color:#1D4F9F">' + esc_(cfg.pdf) + '</a></p>' : '';
 
   var html =
-    '<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;background:#FBF6EA;border:1px solid #E8D8B5;border-radius:10px;overflow:hidden">' +
-    '<div style="background:#8A1C2C;color:#FFF6E1;padding:18px 24px"><div style="font-size:12px;letter-spacing:.12em;color:#F2D68E">KHOA CÔNG NGHỆ THÔNG TIN – ĐẠI HỌC LẠC HỒNG</div>' +
+    '<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;background:#F7F8FC;border:1px solid #D8DDEC;border-radius:10px;overflow:hidden">' +
+    '<div style="background:#203C9E;color:#FFFFFF;padding:18px 24px"><div style="font-size:12px;color:#F5C048;font-weight:bold">PHIM TRƯỜNG LẠC HỒNG · KHOA CNTT, ĐẠI HỌC LẠC HỒNG</div>' +
     '<div style="font-size:22px;font-weight:bold;margin-top:4px">Xác nhận đã đọc Nội quy phòng Studio</div></div>' +
     '<div style="padding:20px 24px;color:#3A2A22;font-size:14px;line-height:1.6">' +
     '<p style="margin:0 0 12px">Chào <b>' + esc_(hoTen) + '</b>,</p>' +
@@ -235,7 +201,7 @@ function guiEmail_(email, hoTen, mssv, lop, thoiGian, cfg) {
     dongTT_('Ngày xác nhận', ngayXN) + dongTT_('Nội quy', pb) + '</table>' +
     '<p style="margin:20px 0 0;font-size:16px;font-weight:bold;color:#1D4F9F">NỘI QUY PHÒNG STUDIO – ' + esc_(pb) + '</p>' +
     dsHtml +
-    '<p style="margin:16px 0 0;color:#5E4B3E"><b style="color:#8A1C2C">Xử lý vi phạm:</b> ' + esc_(GHI_CHU_VI_PHAM) + '</p>' +
+    '<p style="margin:16px 0 0;color:#5E4B3E"><b style="color:#8A1C2C">Xử lý vi phạm:</b> ' + esc_(viPham_()) + '</p>' +
     pdfLink +
     '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động, vui lòng không trả lời.</p>' +
     '</div></div>';
@@ -256,7 +222,7 @@ function docCauHinh_() {
   var m = banDoCauHinh_();
   return {
     ma: m['Mã nội quy'] || 'NQ-STUDIO',
-    phienBan: m['Phiên bản'] || '1.0',
+    phienBan: m['Phiên bản'] || ND_SO_GOC.phienBan,
     ngay: m['Ngày ban hành'] || '',
     pdf: m['Link file PDF nội quy (Google Drive, không bắt buộc)'] || '',
     phuTrach: m['Người phụ trách'] || '',
@@ -315,7 +281,9 @@ var TEN_MP = 'Mượn phòng';
 var TEN_BC = 'Báo cáo';
 var TEN_KS = 'Khảo sát';
 
-var TT = { CHO: 'Chờ gửi mail', DA_GUI: 'Đã gửi mail', DA_KS: 'Đã khảo sát', XONG: 'Xong', HUY: 'Hủy' };
+var TT = { CHO: 'Chờ gửi mail', DA_GUI: 'Đã gửi mail', DA_KS: 'Đã khảo sát', XONG: 'Xong', HUY: 'Hủy', TRUNG: 'Trùng lịch', SAI: 'Sai giờ' };
+/** Lượt không giữ chỗ phòng: đã hủy, hoặc bị từ chối vì trùng lịch / sai giờ. */
+function khongGiuCho_(tinhTrang) { return tinhTrang === TT.HUY || tinhTrang === TT.TRUNG || tinhTrang === TT.SAI; }
 
 var HOI_MP = {
   hoTen: 'Họ và tên',
@@ -398,6 +366,11 @@ function layHoacTaoForm_(m, nhanId, ten) {
   return f;
 }
 
+var LOI_CAM_ON_MP = 'Đã nhận đơn đăng ký! Hệ thống đang kiểm tra lịch phòng và trả lời qua email của bạn:\n' +
+  '• Khung giờ còn trống: email xác nhận mượn phòng gửi về trong khoảng 10–30 phút.\n' +
+  '• Khung giờ đã có người mượn, hoặc giờ trả không sau giờ mượn: bạn nhận email báo không mượn được, vui lòng đăng ký lại.\n' +
+  'Chỉ sử dụng phòng khi đã có email xác nhận. Trước khi nhận và trả studio, hãy chụp hình lại không gian phòng.';
+
 function dungBieuMauMuon_(form) {
   form.setTitle('Đăng ký mượn phòng Studio – Cơ sở 4');
   form.setDescription('Khoa Công nghệ Thông tin – Đại học Lạc Hồng\n' +
@@ -406,8 +379,7 @@ function dungBieuMauMuon_(form) {
   form.setAllowResponseEdits(false);
   form.setShowLinkToRespondAgain(false);
   try { form.setRequireLogin(false); } catch (err) { }
-  form.setConfirmationMessage('Đăng ký đã được ghi nhận! Thông tin sẽ được gửi đến email của bạn trong khoảng 10–30 phút — hãy kiểm tra và đọc kỹ nội dung. ' +
-    'Trước khi nhận và trả studio, hãy chụp hình lại không gian phòng.');
+  form.setConfirmationMessage(LOI_CAM_ON_MP);
 
   if (form.getItems().length && form.getResponses().length) return; // đã có người đăng ký: giữ nguyên câu hỏi
   form.getItems().forEach(function (it) { form.deleteItem(it); });
@@ -475,14 +447,14 @@ function taoTrangMuonPhong_(ss) {
   sh.getRange('T2:T').setNumberFormat('dd/MM/yyyy HH:mm');
   sh.getRange('K2:K').setWrap(true);
   sh.getRange('O2:O').setDataValidation(SpreadsheetApp.newDataValidation()
-    .requireValueInList([TT.CHO, TT.DA_GUI, TT.XONG, TT.HUY], true).setAllowInvalid(true).build());
+    .requireValueInList([TT.CHO, TT.DA_GUI, TT.XONG, TT.HUY, TT.TRUNG, TT.SAI], true).setAllowInvalid(true).build());
   // Tô màu theo tình trạng
   var r = sh.getRange('O2:O');
   var rules = sh.getConditionalFormatRules().filter(function (x) {
     return !x.getRanges().some(function (g) { return /^[OQ]2:[OQ]/.test(g.getA1Notation()); });
   });
   [[TT.CHO, '#FFF1C7', '#7A5A00'], [TT.DA_GUI, '#DCE8FA', '#153D7E'], [TT.DA_KS, '#DDF3E4', '#1C6B3A'],
-   [TT.XONG, '#E8E8E8', '#3A3A3A'], [TT.HUY, '#F7DADD', '#8A1C2C']].forEach(function (c) {
+   [TT.XONG, '#E8E8E8', '#3A3A3A'], [TT.HUY, '#F7DADD', '#8A1C2C'], [TT.TRUNG, '#FBE0C8', '#8A4300'], [TT.SAI, '#FBE0C8', '#8A4300']].forEach(function (c) {
     rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c[0]).setBackground(c[1]).setFontColor(c[2]).setRanges([r]).build());
   });
   var q = sh.getRange('Q2:Q');
@@ -510,7 +482,21 @@ function taoTrangKhaoSat_(ss) {
 
 /* ---------------- KHI CÓ NGƯỜI ĐĂNG KÝ ---------------- */
 
+/**
+ * Các lượt đang giữ phòng bị chồng giờ với khoảng [muon, tra).
+ * Trả phòng đúng lúc người sau nhận phòng (vd. 8–10h và 10–12h) thì KHÔNG tính là trùng.
+ */
+function timLuotTrung_(rows, muon, tra, boQuaMa) {
+  if (!(muon instanceof Date) || !(tra instanceof Date)) return [];
+  return rows.filter(function (r) {
+    var a = r[C.muon], b = r[C.tra];
+    return a instanceof Date && b instanceof Date && !khongGiuCho_(r[C.tinhTrang]) &&
+      !(boQuaMa && r[C.maLuot] === boQuaMa) && muon < b && tra > a;
+  });
+}
+
 function khiDangKyMuon(e) {
+  var biTrung = [], saiGio = false;
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -527,33 +513,39 @@ function khiDangKyMuon(e) {
     var soGio = (muon && tra) ? Math.round((tra - muon) / 36e5 * 10) / 10 : '';
 
     var ghiChu = [];
-    if (muon && tra && tra <= muon) ghiChu.push('Thời gian trả trước thời gian mượn');
+    saiGio = !!(muon && tra && tra <= muon);
+    if (saiGio) ghiChu.push('Thời gian trả không sau thời gian mượn');
     if (muon && muon < new Date()) ghiChu.push('Thời gian mượn đã qua');
 
     var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP) || taoTrangMuonPhong_(SpreadsheetApp.getActive());
     var last = sh.getLastRow();
-    if (last > 1 && muon && tra) {
+    if (last > 1 && muon && tra && !saiGio) {
       var cu = sh.getRange(2, 1, last - 1, COT_MP.length).getValues();
-      for (var i = 0; i < cu.length; i++) {
-        var a = cu[i][C.muon], b = cu[i][C.tra];
-        if (a instanceof Date && b instanceof Date && cu[i][C.tinhTrang] !== TT.HUY && muon < b && tra > a) {
-          ghiChu.push('Trùng lịch với ' + (cu[i][C.maLuot] || ('dòng ' + (i + 2))));
-        }
-      }
+      biTrung = timLuotTrung_(cu, muon, tra);
+      if (biTrung.length) ghiChu.push('Trùng lịch với ' + biTrung.map(function (r) { return r[C.maLuot] || ('STT ' + r[C.stt]); }).join(', '));
     }
     var dong = last + 1;
     var maLuot = 'MP-' + ('0000' + (dong - 1)).slice(-4);
     var hang = [];
     hang[C.stt] = dong - 1; hang[C.tg] = e.response.getTimestamp(); hang[C.ten] = hoTen; hang[C.ma] = ma; hang[C.email] = email;
     hang[C.donVi] = donVi; hang[C.sdt] = sdt; hang[C.muon] = muon || ''; hang[C.tra] = tra || ''; hang[C.gio] = soGio;
-    hang[C.lyDo] = lyDo; hang[C.ttMail] = 'Chờ gửi'; hang[C.tgMail] = ''; hang[C.ghiChu] = ghiChu.join('; ');
-    hang[C.tinhTrang] = TT.CHO; hang[C.maLuot] = maLuot; hang[C.ks] = ''; hang[C.tgGuiKs] = ''; hang[C.diem] = ''; hang[C.tgKs] = '';
+    hang[C.lyDo] = lyDo; hang[C.ttMail] = saiGio ? 'Chờ báo sai giờ' : biTrung.length ? 'Chờ báo trùng' : 'Chờ gửi'; hang[C.tgMail] = ''; hang[C.ghiChu] = ghiChu.join('; ');
+    hang[C.tinhTrang] = saiGio ? TT.SAI : biTrung.length ? TT.TRUNG : TT.CHO; hang[C.maLuot] = maLuot; hang[C.ks] = ''; hang[C.tgGuiKs] = ''; hang[C.diem] = ''; hang[C.tgKs] = '';
     sh.getRange(dong, 1, 1, COT_MP.length).setValues([hang]);
+    SpreadsheetApp.flush(); // ghi xong hẳn rồi mới mở khóa, để đơn gửi cùng lúc thấy được lượt này
   } finally {
     lock.releaseLock();
   }
+  // Sai giờ / trùng lịch: không giữ chỗ, không lên lịch Google, báo ngay cho người đăng ký
+  if (saiGio || biTrung.length) {
+    var viec = saiGio ? 'báo sai giờ' : 'báo trùng', kq = 'Đã ' + viec;
+    try { if (saiGio) guiEmailSaiGio_(hang); else guiEmailTrungLich_(hang, biTrung); } catch (err) { kq = 'Lỗi ' + viec + ': ' + err.message; }
+    sh.getRange(dong, C.ttMail + 1, 1, 2).setValues([[kq, new Date()]]);
+    return { maLuot: maLuot, tinhTrang: hang[C.tinhTrang] };
+  }
   try { dongBoLich_([maLuot]); } catch (err) { console.error('Lịch: ' + err); }
   try { henLanChayTiep_(); } catch (err) { console.error('Hẹn giờ: ' + err); }
+  return { maLuot: maLuot, tinhTrang: hang[C.tinhTrang] }; // trang quản lý (HeThong.gs) dùng kết quả này
 }
 
 /* ---------------- CHẠY MỖI 10 PHÚT ---------------- */
@@ -575,7 +567,7 @@ function guiEmailMuonDinhKy() {
 
     rows.forEach(function (r, i) {
       var dong = i + 2;
-      if (r[C.tinhTrang] === TT.HUY) return;
+      if (khongGiuCho_(r[C.tinhTrang])) return;
 
       // 1) Gửi 3 mail xác nhận mượn phòng
       if (r[C.ttMail] === 'Chờ gửi' && r[C.tg] instanceof Date && now - r[C.tg] >= treMs) {
@@ -659,8 +651,8 @@ function khiTraLoiKhaoSat(e) {
 /* ---------------- NỘI DUNG EMAIL ---------------- */
 
 function khungEmail_(tieuDe, noiDung) {
-  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;background:#FBF6EA;border:1px solid #E8D8B5;border-radius:10px;overflow:hidden">' +
-    '<div style="background:#8A1C2C;color:#FFF6E1;padding:18px 24px"><div style="font-size:12px;letter-spacing:.12em;color:#F2D68E">KHOA CÔNG NGHỆ THÔNG TIN – ĐẠI HỌC LẠC HỒNG</div>' +
+  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;background:#F7F8FC;border:1px solid #D8DDEC;border-radius:10px;overflow:hidden">' +
+    '<div style="background:#203C9E;color:#FFFFFF;padding:18px 24px"><div style="font-size:12px;color:#F5C048;font-weight:bold">PHIM TRƯỜNG LẠC HỒNG · KHOA CNTT, ĐẠI HỌC LẠC HỒNG</div>' +
     '<div style="font-size:22px;font-weight:bold;margin-top:4px">' + esc_(tieuDe) + '</div></div>' +
     '<div style="padding:20px 24px;color:#3A2A22;font-size:14px;line-height:1.6">' + noiDung + '</div></div>';
 }
@@ -697,7 +689,7 @@ function guiEmailMuon_(r, toi, laQuanLy, m, cfg) {
     nhac +
     '<p style="margin:22px 0 0;font-size:16px;font-weight:bold;color:#1D4F9F">NỘI QUY PHÒNG STUDIO – ' + esc_(pb) + '</p>' +
     htmlNoiQuy_() +
-    '<p style="margin:16px 0 0;color:#5E4B3E"><b style="color:#8A1C2C">Xử lý vi phạm:</b> ' + esc_(GHI_CHU_VI_PHAM) + '</p>' +
+    '<p style="margin:16px 0 0;color:#5E4B3E"><b style="color:#8A1C2C">Xử lý vi phạm:</b> ' + esc_(viPham_()) + '</p>' +
     '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) +
     '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phòng Studio của Khoa CNTT.</p>';
 
@@ -710,6 +702,42 @@ function guiEmailMuon_(r, toi, laQuanLy, m, cfg) {
   MailApp.sendEmail(toi, chuDe,
     'Khoa CNTT đã ghi nhận đăng ký mượn phòng Studio của ' + r[C.ten] + ' (' + maLuot + '): nhận phòng ' + f(r[C.muon]) + ', trả phòng ' + f(r[C.tra]) +
     '. Nhớ chụp hình không gian phòng trước khi nhận và sau khi trả.', opts);
+}
+
+/** Báo cho người đăng ký: không mượn được vì khung giờ đã có người mượn (chỉ nêu giờ bận, không nêu tên người mượn). */
+function guiEmailTrungLich_(r, biTrung) {
+  var cfg = docCauHinh_(), linkMuon = docCauHinhMap_('Link biểu mẫu mượn phòng');
+  var gio = biTrung.map(function (x) { return dinhDangGio_(x[C.muon]) + ' → ' + dinhDangGio_(x[C.tra]); });
+  var noiDung =
+    '<p style="margin:0 0 12px">Chào <b>' + esc_(r[C.ten]) + '</b>,</p>' +
+    '<p style="margin:0 0 12px"><b style="color:#8A1C2C">Đăng ký của bạn không thực hiện được</b> vì trong khung giờ này phòng Studio đã có người mượn.</p>' +
+    '<table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
+    dongTT_('Mã đăng ký', r[C.maLuot]) + dongTT_('Giờ bạn chọn', dinhDangGio_(r[C.muon]) + ' → ' + dinhDangGio_(r[C.tra])) +
+    gio.map(function (g) { return dongTT_('Đã có người mượn', g); }).join('') + '</table>' +
+    '<p style="margin:16px 0 0">Vui lòng đăng ký lại với khung giờ khác, không chồng lên giờ đã có người mượn ở trên.</p>' +
+    (linkMuon ? '<p style="text-align:center;margin:18px 0"><a href="' + esc_(linkMuon) + '" style="display:inline-block;background:#203C9E;color:#FFFFFF;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Đăng ký giờ khác</a></p>' : '') +
+    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phòng Studio của Khoa CNTT.</p>';
+  MailApp.sendEmail(String(r[C.email]), '[Khoa CNTT – LHU] Không mượn được phòng Studio – trùng lịch (' + r[C.maLuot] + ')',
+    'Đăng ký của bạn không thực hiện được vì trong khung giờ này phòng Studio đã có người mượn: ' + gio.join('; ') +
+    '. Vui lòng đăng ký lại giờ khác' + (linkMuon ? ': ' + linkMuon : '.'),
+    { htmlBody: khungEmail_('Khung giờ này đã có người mượn', noiDung), name: 'Khoa CNTT – Phòng Studio' });
+}
+
+/** Báo cho người đăng ký: không mượn được vì giờ trả không sau giờ mượn. */
+function guiEmailSaiGio_(r) {
+  var cfg = docCauHinh_(), linkMuon = docCauHinhMap_('Link biểu mẫu mượn phòng');
+  var noiDung =
+    '<p style="margin:0 0 12px">Chào <b>' + esc_(r[C.ten]) + '</b>,</p>' +
+    '<p style="margin:0 0 12px"><b style="color:#8A1C2C">Đăng ký của bạn không thực hiện được</b> vì thời gian trả phòng phải sau thời gian mượn.</p>' +
+    '<table style="border-collapse:collapse;font-size:14px;background:#FFFDF7;border:1px solid #E8D8B5;width:100%">' +
+    dongTT_('Mã đăng ký', r[C.maLuot]) + dongTT_('Giờ mượn bạn chọn', dinhDangGio_(r[C.muon])) + dongTT_('Giờ trả bạn chọn', dinhDangGio_(r[C.tra])) + '</table>' +
+    '<p style="margin:16px 0 0">Vui lòng kiểm tra lại ngày, giờ (chú ý sáng/chiều) và đăng ký lại.</p>' +
+    (linkMuon ? '<p style="text-align:center;margin:18px 0"><a href="' + esc_(linkMuon) + '" style="display:inline-block;background:#203C9E;color:#FFFFFF;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Đăng ký lại</a></p>' : '') +
+    '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống đăng ký mượn phòng Studio của Khoa CNTT.</p>';
+  MailApp.sendEmail(String(r[C.email]), '[Khoa CNTT – LHU] Không mượn được phòng Studio – sai giờ (' + r[C.maLuot] + ')',
+    'Đăng ký của bạn không thực hiện được vì thời gian trả (' + dinhDangGio_(r[C.tra]) + ') phải sau thời gian mượn (' + dinhDangGio_(r[C.muon]) +
+    '). Vui lòng đăng ký lại' + (linkMuon ? ': ' + linkMuon : '.'),
+    { htmlBody: khungEmail_('Thời gian mượn chưa hợp lệ', noiDung), name: 'Khoa CNTT – Phòng Studio' });
 }
 
 function guiEmailKhaoSat_(r, maLuot, linkKs, cfg) {
@@ -740,7 +768,7 @@ function guiEmailKhaoSat_(r, maLuot, linkKs, cfg) {
     '<div style="text-align:center;margin:6px 0 4px">' + nut + '</div>' +
     '<div style="text-align:center;font-size:12px;color:#7D6B5B;margin-bottom:16px">1 = Rất không hài lòng · 5 = Rất hài lòng</div>' +
     '<p style="margin:0 0 12px">Bấm vào một số để mở phiếu khảo sát (đã điền sẵn), rồi chọn đánh giá cho không gian, phông nền, ánh sáng, âm thanh, vệ sinh và thủ tục — chỉ cần bấm chọn.</p>' +
-    '<p style="text-align:center;margin:18px 0"><a href="' + link(0) + '" style="display:inline-block;background:#8A1C2C;color:#FFF6E1;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Làm khảo sát</a></p>' +
+    '<p style="text-align:center;margin:18px 0"><a href="' + link(0) + '" style="display:inline-block;background:#203C9E;color:#FFFFFF;padding:12px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Làm khảo sát</a></p>' +
     '<p style="margin:18px 0 0;color:#7D6B5B;font-size:13px">Người phụ trách: ' + esc_(cfg.phuTrach) + '<br>Email này được gửi tự động từ hệ thống phòng Studio của Khoa CNTT.</p>';
 
   MailApp.sendEmail(String(r[C.email]), '[Khoa CNTT – LHU] Khảo sát sau khi sử dụng phòng Studio (' + maLuot + ')',
@@ -750,7 +778,7 @@ function guiEmailKhaoSat_(r, maLuot, linkKs, cfg) {
 
 function htmlNoiQuy_() {
   var stt = 0;
-  return NOI_QUY.map(function (muc) {
+  return noiQuy_().map(function (muc) {
     var items = muc[1].map(function (d) {
       stt++;
       return '<tr><td style="vertical-align:top;padding:3px 10px 3px 0;color:#1D4F9F;font-weight:bold">' + stt + '.</td><td style="padding:3px 0;color:#3A2A22">' + esc_(d) + '</td></tr>';
@@ -770,7 +798,7 @@ function taoBaoCao_(ss) {
   sh.getRange('A1').setValue('BÁO CÁO PHÒNG STUDIO – CƠ SỞ 4 (tự cập nhật)').setFontSize(15).setFontWeight('bold').setFontColor('#8A1C2C');
   sh.getRange('A2').setFormula(congThuc_('="Cập nhật: "&TEXT(NOW(),"dd/MM/yyyy HH:mm")')).setFontColor('#7D6B5B');
 
-  var KH = MP + '!O2:O,"<>' + TT.HUY + '"';
+  var KH = MP + '!O2:O,"<>' + TT.HUY + '",' + MP + '!O2:O,"<>' + TT.TRUNG + '",' + MP + '!O2:O,"<>' + TT.SAI + '"';
   var tong = [
     ['Chỉ số', 'Giá trị'],
     ['Tổng lượt mượn', '=COUNTIFS(' + MP + '!H2:H,"<>",' + KH + ')'],
@@ -782,6 +810,8 @@ function taoBaoCao_(ss) {
     ['Lượt đã khảo sát', '=COUNTIF(' + MP + '!Q2:Q,"Đã trả lời")'],
     ['Lượt xong, không khảo sát', '=COUNTIF(' + MP + '!Q2:Q,"Không khảo sát")'],
     ['Lượt đã hủy', '=COUNTIF(' + MP + '!O2:O,"' + TT.HUY + '")'],
+    ['Lượt bị từ chối do trùng lịch', '=COUNTIF(' + MP + '!O2:O,"' + TT.TRUNG + '")'],
+    ['Lượt bị từ chối do sai giờ', '=COUNTIF(' + MP + '!O2:O,"' + TT.SAI + '")'],
     ['Điểm hài lòng trung bình (1–5)', '=IFERROR(ROUND(AVERAGE(' + KSs + '!E2:E),2),"–")'],
     ['Số đơn vị đã mượn', '=IF(COUNTA(' + MP + '!F2:F)=0,0,COUNTUNIQUE(FILTER(' + MP + '!F2:F,' + MP + '!F2:F<>"")))'],
     ['Lượt xác nhận đã đọc nội quy', '=COUNTA(' + DS + '!D2:D)']
@@ -792,7 +822,7 @@ function taoBaoCao_(ss) {
   sh.getRange(5, 2, tong.length - 1, 1).setFontWeight('bold').setHorizontalAlignment('right');
 
   var nguon = MP + '!A2:T';
-  var huy = " and O <> '" + TT.HUY + "'";
+  var huy = " and O <> '" + TT.HUY + "' and O <> '" + TT.TRUNG + "' and O <> '" + TT.SAI + "'";
   sh.getRange('D4').setValue('THEO NĂM').setFontWeight('bold').setFontColor('#1D4F9F');
   sh.getRange('D5').setFormula(congThuc_('=IFERROR(QUERY(' + nguon + ',"select year(H), count(H), sum(J) where H is not null' + huy + ' group by year(H) order by year(H) desc label year(H) \'Năm\', count(H) \'Lượt mượn\', sum(J) \'Tổng giờ\'",0),"Chưa có dữ liệu")'));
   sh.getRange('H4').setValue('THEO THÁNG').setFontWeight('bold').setFontColor('#1D4F9F');
@@ -878,6 +908,7 @@ function congThuc_(s) {
 function onEdit(e) {
   try {
     var sh = e.range.getSheet();
+    try { xoaNhoTheoTrang_(sh.getName()); } catch (err) { }   // trang web thấy ngay phần vừa sửa tay
     if (sh.getName() !== TEN_MP || e.range.getLastRow() < 2) return;
     var cot = C.tinhTrang + 1;
     if (cot < e.range.getColumn() || cot > e.range.getLastColumn()) return;
@@ -922,7 +953,7 @@ function doGet(e) {
   // ?duLieu=1 → trả JSON (ảnh trình chiếu + chữ trang bìa) cho bản GitHub Pages tự cập nhật theo trang Cấu hình
   if (e && e.parameter && e.parameter.duLieu) {
     var dj = layDuLieuTrangWeb_(cache);
-    return ContentService.createTextOutput(JSON.stringify({ anh: dj.anh, nd: dj.nd }))
+    return ContentService.createTextOutput(JSON.stringify({ anh: dj.anh, nd: dj.nd, noiDung: noiDungAnToan_() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
   var html = docCacheLon_(cache, 'trangWeb');
@@ -932,7 +963,8 @@ function doGet(e) {
   }
   var d = layDuLieuTrangWeb_(cache);
   html = html.replace('/*SLIDES*/[]', JSON.stringify(d.anh).replace(/</g, '\\x3c'))
-             .replace('/*CFG*/{}', JSON.stringify(d.nd).replace(/</g, '\\x3c'));
+             .replace('/*CFG*/{}', JSON.stringify(d.nd).replace(/</g, '\\x3c'))
+             .replace('/*NOIDUNG*/null', function () { return JSON.stringify(noiDungAnToan_()).replace(/</g, '\\x3c'); });
   var out = HtmlService.createHtmlOutput(html)
     .setTitle('Studio ngành Truyền thông Đa phương tiện · Khoa CNTT – Đại học Lạc Hồng')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -942,10 +974,10 @@ function doGet(e) {
   return out;
 }
 
-/** Đặt logo trường (file "favicon-lhu.png" trên Drive) làm biểu tượng tab của trang web. */
+/** Đặt logo trường (file "favicon.png" trên Drive) làm biểu tượng tab của trang web. */
 function caiDatFavicon() {
-  var it = DriveApp.getFilesByName('favicon-lhu.png');
-  if (!it.hasNext()) throw new Error('Không tìm thấy file favicon-lhu.png trên Drive');
+  var it = DriveApp.getFilesByName('favicon.png');
+  if (!it.hasNext()) throw new Error('Không tìm thấy file favicon.png trên Drive');
   var f = it.next();
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) { }
   themCauHinhNeuThieu_('ID ảnh favicon (tự động)', '');
@@ -1098,7 +1130,7 @@ function dongBoLich_(chiMa) {
   var doi = 0;
   rows.forEach(function (r) {
     var ev = coSan[r[C.maLuot]];
-    if (r[C.tinhTrang] === TT.HUY) { if (ev) { ev.deleteEvent(); doi++; } return; }
+    if (khongGiuCho_(r[C.tinhTrang])) { if (ev) { ev.deleteEvent(); doi++; } return; }
     var tieuDe = 'Studio CS4 · ' + r[C.ten] + (r[C.donVi] ? ' (' + r[C.donVi] + ')' : '');
     var moTa = noiDungSuKien_(r, link);
     if (!ev) {
@@ -1141,7 +1173,7 @@ function henLanChayTiep_() {
   var coKs = !!m['Link biểu mẫu khảo sát'];
   var sapToi = null;
   sh.getRange(2, 1, sh.getLastRow() - 1, COT_MP.length).getValues().forEach(function (r) {
-    if (r[C.tinhTrang] === TT.HUY || r[C.tinhTrang] === TT.XONG) return;
+    if (khongGiuCho_(r[C.tinhTrang]) || r[C.tinhTrang] === TT.XONG) return;
     var luc = null;
     if (r[C.ttMail] === 'Chờ gửi' && r[C.tg] instanceof Date) luc = r[C.tg].getTime() + treMs;
     else if (coKs && r[C.ttMail] === 'Đã gửi' && !r[C.ks] && r[C.tinhTrang] === TT.DA_GUI && r[C.tra] instanceof Date) luc = r[C.tra].getTime() + treKsMs;
@@ -1156,14 +1188,62 @@ function henLanChayTiep_() {
 /** Khi quản lý sửa trang "Mượn phòng" (giờ mượn/trả, tình trạng…): cập nhật lịch Google và hẹn lại lần kiểm tra. */
 var COT_LICH = [C.ten, C.donVi, C.sdt, C.muon, C.tra, C.lyDo, C.tinhTrang];   // cột ảnh hưởng tới lịch
 var COT_HEN = [C.muon, C.tra, C.ttMail, C.tinhTrang, C.ks];                  // cột ảnh hưởng tới lần chạy kế tiếp
+
+/**
+ * Quản lý sửa giờ hoặc tình trạng:
+ *  – chọn lại "Chờ gửi mail" cho lượt bị từ chối: giờ hợp lệ và còn trống → nhận lượt mượn, gửi email xác nhận;
+ *    còn trùng → trả về "Trùng lịch", giờ trả vẫn không sau giờ mượn → trả về "Sai giờ";
+ *  – sửa làm một lượt đang giữ phòng chồng giờ lượt khác → chỉ cảnh báo, quyền quyết định thuộc quản lý.
+ */
+function kiemTraTrungKhiSua_(sh, r0, h) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, COT_MP.length).getValues();
+    var bao = [];
+    for (var i = r0 - 2; i < r0 - 2 + h && i < rows.length; i++) {
+      var r = rows[i], tt = r[C.tinhTrang];
+      if (!r[C.maLuot] || (tt !== TT.CHO && tt !== TT.DA_GUI)) continue;
+      var tungBiTuChoi = /báo (trùng|sai giờ)/.test(r[C.ttMail]);
+      if (r[C.muon] instanceof Date && r[C.tra] instanceof Date && r[C.tra] <= r[C.muon]) {
+        if (tungBiTuChoi) { sh.getRange(i + 2, C.tinhTrang + 1).setValue(TT.SAI); r[C.tinhTrang] = TT.SAI; }
+        bao.push(r[C.maLuot] + ': giờ trả phải sau giờ mượn' + (tungBiTuChoi ? ' – chưa nhận được' : ''));
+        continue;
+      }
+      var trung = timLuotTrung_(rows, r[C.muon], r[C.tra], r[C.maLuot]).map(function (x) { return x[C.maLuot]; });
+      if (trung.length) {
+        if (tungBiTuChoi) { sh.getRange(i + 2, C.tinhTrang + 1).setValue(TT.TRUNG); r[C.tinhTrang] = TT.TRUNG; }
+        bao.push(r[C.maLuot] + ' trùng giờ với ' + trung.join(', ') + (tungBiTuChoi ? ' – chưa nhận được' : ''));
+      } else if (tungBiTuChoi) {
+        sh.getRange(i + 2, C.ttMail + 1, 1, 3).setValues([['Chờ gửi', '', '']]);
+        sh.getRange(i + 2, C.tinhTrang + 1).setValue(TT.CHO);
+        r[C.tinhTrang] = TT.CHO;
+      }
+    }
+    SpreadsheetApp.flush();
+    if (bao.length) sh.getParent().toast(bao.join('\n'), 'Kiểm tra lịch mượn', 15);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Chạy 1 lần sau khi cập nhật mã: thêm tình trạng "Trùng lịch", "Sai giờ", đổi lời nhắn của biểu mẫu, dựng lại Báo cáo. */
+function caiDatChongTrung() {
+  var ss = SpreadsheetApp.getActive();
+  taoTrangMuonPhong_(ss);
+  FormApp.openById(docCauHinhMap_('ID biểu mẫu mượn phòng (tự động)')).setConfirmationMessage(LOI_CAM_ON_MP);
+  taoBaoCao_(ss);
+}
+
 function khiSuaMuonPhong(e) {
   try {
     var sh = e.range.getSheet();
     if (sh.getName() !== TEN_MP || e.range.getLastRow() < 2) return;
     var c1 = e.range.getColumn() - 1, c2 = e.range.getLastColumn() - 1;
     var cham = function (ds) { return ds.some(function (c) { return c >= c1 && c <= c2; }); };
+    var r0 = Math.max(2, e.range.getRow());
+    if (cham([C.muon, C.tra, C.tinhTrang])) kiemTraTrungKhiSua_(sh, r0, e.range.getLastRow() - r0 + 1);
     if (cham(COT_LICH)) {
-      var r0 = Math.max(2, e.range.getRow());
       var ma = sh.getRange(r0, C.maLuot + 1, e.range.getLastRow() - r0 + 1, 1).getValues()
         .map(function (x) { return x[0]; }).filter(String);
       if (ma.length) dongBoLich_(ma);

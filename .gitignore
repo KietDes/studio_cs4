@@ -4,3 +4,8 @@ webapp.html
 *.gform
 *.gdoc
 desktop.ini
+# Tài liệu nội bộ phần thiết bị (có tên người mượn) – repo công khai nên không đưa lên
+tai-lieu/thiet-bi/
+# Ảnh khi trả thiết bị, phòng (hệ thống tự lưu trên Drive) – riêng tư
+du-lieu/
+__pycache__/

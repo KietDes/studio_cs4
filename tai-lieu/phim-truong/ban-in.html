@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Nội quy phòng Studio</title>
+<!-- Bản in A3, tự lấy nguyên văn từ apps-script/NoiDung.gs. Tạo lại PDF: python build_noi_quy.py -->
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:297mm 420mm;margin:0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;width:297mm;height:420mm;padding:15mm 16mm 12mm;display:flex;flex-direction:column;color:#191C28;font:11.9pt/1.36 'Be Vietnam Pro',sans-serif;background:#fff}
+.dau{display:flex;justify-content:space-between;align-items:center}
+.dau img{height:27mm}
+.dau p{margin:0;text-align:right;color:#444B60;font-size:12.5pt}.dau b{color:#203C9E}
+h1{margin:4mm 0 0;font-size:50pt;line-height:1;font-weight:800;letter-spacing:-.02em;color:#203C9E}
+.khoa{margin:2mm 0 4.5mm;font-size:16pt;font-weight:600}
+.cot{flex:1;columns:2;column-gap:6mm}
+section{break-inside:avoid;margin:0 0 3.6mm;padding:3.2mm 4.5mm;border:.4mm solid #CBD3EA;border-radius:4mm}
+section.vang{border-color:#F5C048;background:#FFF9E9}
+h2{margin:0 0 1.5mm;font-size:15.5pt;color:#203C9E}
+ol{margin:0;padding:0;list-style:none}
+li{display:flex;gap:3mm;padding:.9mm 0}
+li i{flex:none;display:grid;place-items:center;width:7mm;height:7mm;border-radius:50%;background:#203C9E;color:#fff;font:700 11pt/1 'Be Vietnam Pro'}
+.gv{padding:5mm 6mm;border-radius:4mm;background:#152A70;color:#fff;font-size:11.4pt}
+.gv h2{color:#F5C048}.gv div{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm 7mm}.gv p{margin:0}.gv b{display:block;color:#F5C048}
+.cuoi{display:flex;justify-content:space-between;align-items:center;gap:8mm;margin-top:5mm}
+.cuoi p{margin:0 0 2mm}.phat{font-size:13pt;font-weight:600}
+.qr{display:flex;align-items:center;gap:4mm;flex:none;width:84mm;font-size:12pt}.qr img{width:33mm;height:33mm;image-rendering:pixelated}.qr b{display:block;color:#203C9E;font-size:14pt}
+</style></head><body>
+<div class="dau"><img src="../../assets/logo-phim-truong.png" alt="Phim Trường Lạc Hồng"><p id="pb"></p></div>
+<h1>Nội quy phòng Studio</h1><p class="khoa">Khoa Công nghệ Thông tin, Đại học Lạc Hồng</p>
+<div class="cot" id="nq"></div><div class="gv" id="gv"></div>
+<div class="cuoi"><div><p class="phat" id="vp"></p><p id="lh"></p></div><div class="qr"><img src="../../assets/qr-xac-nhan-noi-quy.png" alt="Mã QR"><p><b>Xác nhận đã đọc</b>Quét mã, đăng nhập Google và bấm xác nhận trước buổi đầu tiên.</p></div></div>
+<script src="../../he-thong/noi-dung-goc.js"></script><script>
+const g = NOI_DUNG_GOC, d = y => (y.split('||')[1] || y).trim(), $ = i => document.getElementById(i); let n = 0;
+$('pb').innerHTML = `Mã <b>NQ-STUDIO</b>, phiên bản <b>${g.so.phienBan}</b><br>Ban hành ngày ${g.so.ngayBanHanh}`;
+const m = g.muc.filter(r => r[0] === 'Nội quy Studio');
+$('nq').innerHTML = m.filter(r => r[1] !== 'Xử lý vi phạm').map(r => `<section class="${r[3] ? 'vang' : ''}"><h2>${r[1]}</h2><ol>${r[2].map(y => `<li><i>${++n}</i><span>${d(y)}</span></li>`).join('')}</ol></section>`).join('');
+$('gv').innerHTML = '<h2>Dành cho giảng viên phụ trách buổi học</h2><div>' + g.muc.filter(r => r[0] === 'Giảng viên phụ trách').map(r => `<p><b>${r[1]}</b>${r[2].map(d).join(' ')}</p>`).join('') + '</div>';
+$('vp').textContent = m.filter(r => r[1] === 'Xử lý vi phạm').flatMap(r => r[2]).map(d).join(' ');
+$('lh').textContent = 'Người phụ trách: ' + g.so.lienHe;
+</script></body></html>

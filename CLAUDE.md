@@ -1,27 +1,74 @@
-# CLAUDE.md – Hệ thống đăng ký mượn phòng Studio TTĐPT (Cơ sở 4)
+# CLAUDE.md – Quản lý thiết bị và Studio CS4 (Phim Trường Lạc Hồng)
 
 Người phụ trách: Nguyễn Tuấn Kiệt (kietnt@lhu.edu.vn, 0971 367 503) – Khoa CNTT, Đại học Lạc Hồng.
-Trả lời và viết nội dung bằng **tiếng Việt**. Giao diện tối giản, không "giống AI làm", màu: kem `#FAF7F1`, đỏ đô `#8A1C2C`, vàng `#E7B95A`, navy `#13233F`, font Be Vietnam Pro.
+Trả lời và viết nội dung bằng **tiếng Việt**. Giao diện tối giản, không "giống AI làm", dễ dùng trên điện thoại. Logo và màu theo bộ nhận diện Phim Trường Lạc Hồng: xanh `#203C9E`, vàng `#F5C048`, nền `#F5F6FA`, font Be Vietnam Pro.
+
+**Bắt đầu phiên: đọc `bo-nao/trang-thai.md` và nhật ký mới nhất. Kết thúc phiên: ghi `bo-nao/`.**
+
+## Luật bắt buộc
+- Mọi file dự án và dữ liệu vận hành chỉ nằm trong thư mục Drive này. Cần ổ C thì chỉ chép tạm, xong phải xóa.
+- Repo công khai: không đưa tên người mượn, mã số, mật khẩu, khóa API lên git. `tai-lieu/thiet-bi/` và `du-lieu/` đã chặn trong `.gitignore`.
+- Không gửi email thử tới nmson@lhu.edu.vn khi chưa được phép.
+- Chỉ sửa góp ý khi được yêu cầu, và chỉ các góp ý trong `du-lieu/gop-y/can-sua.md`.
+- `webapp.html` là file đang chạy thật (Apps Script đọc theo ID Drive): không dời, không xóa tạo lại, chỉ chạy `build_webapp.py` không tham số sau khi đã triển khai mã mới.
+
+## Cấu trúc
+
+```
+studio_cs4/
+├── index.html          trang giới thiệu, hướng dẫn, nội quy
+├── muon/               trang người mượn
+├── admin/              trang quản lý
+├── he-thong/           JS, CSS dùng chung cho các trang
+│   ├── he-thong.js     trang mượn và admin (phân biệt bằng data-trang)
+│   ├── noi-dung.js     vẽ hướng dẫn, nội quy, hỏi đáp
+│   ├── noi-dung-goc.js TỰ TẠO từ NoiDung.gs, đừng sửa
+│   └── cau-hinh.js     link Web App, Google Client ID
+├── apps-script/        một dự án Apps Script gắn với Google Sheet
+│   ├── Code.gs         phòng Studio: biểu mẫu, email, lịch, khảo sát, báo cáo, doGet
+│   ├── HeThong.gs      doPost cho trang mượn và admin
+│   ├── NoiDung.gs      bản gốc quy trình, nội quy, hỏi đáp
+│   ├── DuLieuDau.gs    danh mục thiết bị ban đầu
+│   └── ChuyenDMS.gs    nhập dữ liệu DMS, chạy một lần rồi xóa
+├── assets/             logo, favicon, ảnh
+├── tai-lieu/           phim-truong/ (PDF, bản in, ảnh gốc) · thiet-bi/ (nội bộ, không lên git)
+├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/ (không lên git)
+├── kiem-thu/           dịch vụ Google giả lập và bộ kiểm thử
+├── bo-nao/             trạng thái, quyết định, triển khai, nhật ký
+├── build_webapp.py     index.html → webapp.html; NoiDung.gs → noi-dung-goc.js
+└── *.gsheet, *.gform   lối tắt tới Sheet, Form thật
+```
+
+## Cách hoạt động của HeThong.gs
+- Bảng khai báo ở `HT_BANG` (thêm cột vào cuối), cấu hình ở `HT_CH`, việc và quyền ở `HT_VIEC` (0 ai cũng được, 1 quản lý, 2 quản trị).
+- Ghi: luôn trong `voiKhoa_`, đọc bằng `docBang_`. Đọc hiển thị: `docNhanh_` (nhớ 120 giây, ghi xong tự bỏ bản cũ). Không lồng `voiKhoa_`.
+- Trang gửi kèm `maYc`; gửi lại cùng mã thì trả kết quả cũ, không làm hai lần.
+- Nội dung cho người dùng sửa trong Sheet "Nội dung", "Hỏi đáp" (admin › Nội dung); không viết cứng nội quy vào HTML hoặc email.
+- Trợ lý: có `CLAUDE_API_KEY` thì gọi Claude, không có hoặc lỗi thì tìm trong hỏi đáp và nội quy. Không gửi họ tên, mã số, email của người hỏi cho API.
+
+## Chạy thử
+Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở `http://localhost:8765/muon/?thu` hoặc `/admin/?thu` (dữ liệu giả, không gửi email). Kiểm thử: gõ `await import('/kiem-thu/kiem-thu.js'); await chayThu()` trong bảng điều khiển của trang mượn; phải ra "TẤT CẢ ĐẠT".
 
 ## Thành phần
 
 | Thành phần | Vị trí / ID |
 | --- | --- |
 | Google Sheet quản lý | "Hệ thống đăng ký mượn phòng studio TTĐPT" · `1FOXSsSRTg57w-YC9Vkrz7gx3SQujNJE7bE4Ez1aw0Zg` |
-| Apps Script (gắn với Sheet) | scriptId `1I4NhbWxkXPH4Etear3aelACy9l4922Hu7z0wE7coIag9p0z-IsnaQKcX` · mã nguồn: `apps-script/Code.gs` |
+| Apps Script (gắn với Sheet) | scriptId `1I4NhbWxkXPH4Etear3aelACy9l4922Hu7z0wE7coIag9p0z-IsnaQKcX` · mã nguồn: `apps-script/` |
 | Web App (trang đang chạy) | https://script.google.com/macros/s/AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQrkw6UH00u/exec – chạy dưới tài khoản kiet.nt@share4happy.com, ai cũng truy cập được |
 | File trang web trên Drive | `webapp.html` · Drive ID `1dvLtmt5GATmVMAjUZk3ur64N2FHSbVUM` (thư mục `studio_cs4` trên Drive, đồng bộ qua ổ G:) |
 | Biểu mẫu mượn phòng | form ID `1q9yl3EfrMH8wabzN1YZ-XoKdX1xvYQPzs8KT93VzrO0` · nhúng: `…/1FAIpQLSd_K6QKq8PW7napNNeCpgOs9NyGvSUvjiO4_RS1k7Qlh1S6SQ/viewform?embedded=true` |
 | Biểu mẫu xác nhận đã đọc nội quy | form ID `1iY54riRyvgFeTUvJJgQQythszph2nILVU7eQmBGsyy0` · `…/1FAIpQLSdRcFTz_npUCtq9Lgwp8iQfQCD89v9oSPllU0mlMm0ppH2jrA/viewform` |
 | Biểu mẫu khảo sát sau khi mượn | form ID `1OVi_04DO3jX3SrbcTwNhhvnqGICxZjMJ-29ssJaelIE` |
 | Lịch Google | "Mượn Studio CS4" (ID lưu ở trang Cấu hình, ô "ID lịch Google (tự động)") |
-| Favicon | file Drive `favicon-lhu.png` · ID `1qAmMEpkn3BWc7GUlw709JUPghvqimPK8` |
+| Favicon | `assets/favicon.png` (chạy `caiDatFavicon` để đổi). Bản đang chạy vẫn dùng `favicon-lhu.png` · ID `1qAmMEpkn3BWc7GUlw709JUPghvqimPK8`, đổi xong mới xóa |
 | GitHub | https://github.com/KietDes/studio_cs4 · Pages: https://kietdes.github.io/studio_cs4/ |
-| Tài liệu gốc | `tai-lieu/` (nội quy PDF, bản A3, ảnh gốc). File `.gsheet`/`.gform` là lối tắt Drive, không đưa lên git |
+| Tài liệu gốc | `tai-lieu/phim-truong/` (nội quy PDF, bản A3, ảnh gốc). File `.gsheet`/`.gform` là lối tắt Drive, không đưa lên git |
 
 ## Luồng nghiệp vụ (đừng phá)
 
 - Đăng ký (`khiDangKyMuon`) → 1 dòng ở trang **Mượn phòng** (mã MP-xxxx) → tạo sự kiện lịch ngay (`dongBoLich_([maLuot])`) → `henLanChayTiep_()`.
+- **Chống trùng lịch**: đơn chồng giờ với lượt đang giữ phòng → Tình trạng `Trùng lịch`, email báo ngay (`guiEmailTrungLich_`), không tạo lịch, không gửi xác nhận/khảo sát, không tính vào báo cáo. Giờ nối tiếp (8–10h, 10–12h) không tính trùng. Giờ trả không sau giờ mượn → từ chối tương tự với Tình trạng `Sai giờ` (`guiEmailSaiGio_`). `Hủy`, `Trùng lịch`, `Sai giờ` không giữ chỗ (`khongGiuCho_`). Quản lý chọn lại `Chờ gửi mail` → nhận lại nếu giờ đã trống.
 - **Không có trigger chạy định kỳ.** `henLanChayTiep_()` xóa trigger `guiEmailMuonDinhKy` cũ và chỉ hẹn 1 lần chạy (`timeBased().at()`) vào lúc gần nhất cần làm: đăng ký + "Gửi email sau khi đăng ký (phút)" hoặc giờ trả + "Gửi khảo sát sau giờ trả phòng (phút)". Hết việc → không hẹn.
 - `guiEmailMuonDinhKy`: gửi 3 email riêng (người mượn + 2 email quản lý trong Cấu hình), Tình trạng `Chờ gửi mail` → `Đã gửi mail`; sau giờ trả gửi email khảo sát.
 - Trả lời khảo sát → Tình trạng `Xong`. Quản lý chọn `Xong` mà chưa khảo sát → cột Khảo sát = `Không khảo sát` (simple trigger `onEdit`). `Hủy` do quản lý chọn → xóa sự kiện lịch.
@@ -33,15 +80,14 @@ Trả lời và viết nội dung bằng **tiếng Việt**. Giao diện tối g
 - Sheet dùng locale Việt Nam: công thức phải dùng dấu `;` (hàm `congThuc_` tự đổi).
 - Đọc trang Cấu hình qua `banDoCauHinh_()` (có ghi nhớ `_ch` trong 1 lần chạy; `ghiCauHinh_`/`themCauHinhNeuThieu_` tự xóa ghi nhớ).
 - Giờ: `Asia/Ho_Chi_Minh`.
-- Không gửi email thử tới nmson@lhu.edu.vn khi chưa được phép.
 
 ## Sửa và triển khai
 
 **Apps Script** (khuyên dùng clasp, `.clasp.json` đã có sẵn):
 ```bash
 npm i -g @google/clasp && clasp login
-clasp pull          # lần đầu: lấy appsscript.json + đồng bộ
-# sửa apps-script/Code.gs
+# clasp pull GHI ĐÈ mã ở máy bằng mã trên mạng: chỉ dùng khi đã commit; chưa có appsscript.json thì chép tay từ trình chỉnh sửa
+# sửa trong apps-script/
 clasp push
 clasp deploy -i AKfycbxfuxgxh_Ft8ylOFFU5-ESN2JiOEVMwDhWKmyBVyAasEMb0D5lmX2ntIVQrkw6UH00u -d "mô tả"   # giữ nguyên link web
 ```
@@ -49,14 +95,8 @@ Thêm quyền mới (vd. Calendar, Gmail) → chạy 1 hàm trong trình chỉnh
 
 **Bản GitHub Pages tự cập nhật theo Cấu hình**: `doGet(e)` có `?duLieu=1` trả JSON `{anh, nd}` (cache 5 phút, có CORS). `index.html` (khi không được Apps Script chèn dữ liệu) gọi endpoint này để lấy ảnh trình chiếu + chữ trang bìa → dán link ảnh vào Sheet là cả Web App lẫn GitHub Pages đổi theo, không cần push git. Ảnh trong `assets/trinh-chieu/` (giữa `<!--TRINH-CHIEU-->`) chỉ là ảnh dự phòng khi chưa tải xong; `build_webapp.py` thay khối này bằng 1 ảnh nhỏ cho Web App.
 
-**Giao diện**: sửa `index.html` → `python3 build_webapp.py` (tạo `webapp.html`, nhúng ảnh) → thay `webapp.html` trong thư mục `studio_cs4` trên Drive (giữ nguyên file/ID) → chạy hàm `lamMoiTrangWeb`.
+**Giao diện Web App**: sửa `index.html` → `python build_webapp.py` → chạy hàm `lamMoiTrangWeb`. Từng bước triển khai: `bo-nao/trien-khai.md`.
 
 ## Hàm cài đặt (chạy 1 lần, theo thứ tự)
 
-`caiDat` → `caiDatMuonPhong` → `caiDatTrinhChieu` → `caiDatTrangWeb` → `caiDatFavicon` → `caiDatLich` → `caiDatTuDong`.
-
-## Việc còn mở
-
-- Chưa thử một lượt mượn thật từ đầu đến cuối (email, lịch, khảo sát).
-- Khung biểu mẫu trong cửa sổ bật lên: cần thử trên máy thật; đã có link "Mở tab mới" dự phòng.
-- "Phòng F401, Cơ sở 4" (nơi nhận – trả thiết bị) lấy từ slide, cần xác nhận.
+Phần phòng (đã chạy): `caiDat` → `caiDatMuonPhong` → `caiDatTrinhChieu` → `caiDatTrangWeb` → `caiDatFavicon` → `caiDatLich` → `caiDatTuDong`. Phần hệ thống mới: `caiDatHeThong`.
