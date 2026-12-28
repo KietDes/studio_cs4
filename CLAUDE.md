@@ -19,6 +19,7 @@ studio_cs4/
 ├── index.html          trang giới thiệu, hướng dẫn, nội quy
 ├── muon/               trang người mượn
 ├── admin/              trang quản lý
+├── rieng-tu/           quyền riêng tư (Google bắt buộc có), sửa khi đổi dữ liệu được lưu
 ├── he-thong/           JS, CSS dùng chung cho các trang
 │   ├── he-thong.js     trang mượn và admin (phân biệt bằng data-trang)
 │   ├── noi-dung.js     vẽ hướng dẫn, nội quy, hỏi đáp
@@ -62,7 +63,8 @@ Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở
 | Biểu mẫu xác nhận đã đọc nội quy | form ID `1iY54riRyvgFeTUvJJgQQythszph2nILVU7eQmBGsyy0` · `…/1FAIpQLSdRcFTz_npUCtq9Lgwp8iQfQCD89v9oSPllU0mlMm0ppH2jrA/viewform` |
 | Biểu mẫu khảo sát sau khi mượn | form ID `1OVi_04DO3jX3SrbcTwNhhvnqGICxZjMJ-29ssJaelIE` |
 | Lịch Google | "Mượn Studio CS4" (ID lưu ở trang Cấu hình, ô "ID lịch Google (tự động)") |
-| Favicon | `assets/favicon.png` (chạy `caiDatFavicon` để đổi). Bản đang chạy vẫn dùng `favicon-lhu.png` · ID `1qAmMEpkn3BWc7GUlw709JUPghvqimPK8`, đổi xong mới xóa |
+| Favicon | `assets/favicon.png` · ID `17gPTLyLM1XPtFMcPHFnMrk8ZyzBZYP4Z` (ID lưu ở Cấu hình) |
+| Đăng nhập Google | Google Cloud dự án `phim-truong-lac-hong`, client "Trang muon studio_cs4"; Client ID ở Cấu hình và `he-thong/cau-hinh.js` |
 | GitHub | https://github.com/KietDes/studio_cs4 · Pages: https://kietdes.github.io/studio_cs4/ |
 | Tài liệu gốc | `tai-lieu/phim-truong/` (nội quy PDF, bản A3, ảnh gốc). File `.gsheet`/`.gform` là lối tắt Drive, không đưa lên git |
 

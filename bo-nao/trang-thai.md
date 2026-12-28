@@ -1,6 +1,8 @@
 # Trạng thái (28/12/2026)
 
-**Đang triển khai.** Mã mới đã nạp vào Apps Script, đã cấp quyền, `caiDatHeThong` đã chạy: 92 loại thiết bị, 19 mục nội dung, 8 hỏi đáp, 1 tài khoản. Cấu hình đã là bản 1.1. Web App đã triển khai phiên bản 7 trên link cũ (quay về: chọn phiên bản 6). Chưa có Google Client ID vì Google Cloud bắt bật xác minh 2 bước. Tài khoản `admin` đang bị khóa có chủ ý; khi người phụ trách sẵn sàng đổi mật khẩu thì chạy `datLaiMatKhauAdmin` để mở. Trang công khai vẫn là bản cũ (nhánh `main`, commit `1c72a4e`). Xong việc thì xóa file `Tam` trong Apps Script.
+**Trang mới đã lên** https://kietdes.github.io/studio_cs4/ (nhánh `main`). Web App phiên bản 7 trên link cũ, đã dùng giao diện mới. Đăng nhập Google đã bật và công khai (dự án Google Cloud `phim-truong-lac-hong`, client "Trang muon studio_cs4"). Mật khẩu `admin` đã được người phụ trách đổi. DMS vẫn chạy song song, chưa chuyển dữ liệu.
+
+Quay về bản cũ: Web App chọn phiên bản 6; GitHub dùng commit `1c72a4e`.
 
 ## Đã có
 - `/` giới thiệu, hướng dẫn, nội quy, tìm kiếm.
@@ -9,8 +11,10 @@
 - Trợ lý hỏi đáp, bong bóng góp ý, nút Zalo.
 
 ## Còn lại
-1. Triển khai theo [trien-khai.md](trien-khai.md): bước 1, 2, 4 xong, đang ở bước 3 (chờ bật xác minh 2 bước để vào Google Cloud). Người phụ trách tự gõ mật khẩu Google và mật khẩu admin mới; các việc khác Claude làm.
+1. Thử thật (bước 7 trong [trien-khai.md](trien-khai.md)): đăng nhập Google, một lượt thiết bị, một lượt Studio, email, lịch, ảnh trả. **Chưa ai thử.** Lượt Studio gửi email cho cả hai quản lý, phải hỏi trước khi thử.
 2. Chuyển dữ liệu từ DMS bằng `ChuyenDMS.gs` (đã viết, đã thử với dữ liệu bịa). Số trên DMS ngày 28/12/2026 để đối chiếu: 92 loại, 227 thiết bị, 193 người dùng, 847 dòng mượn (9 dòng quá hạn), 9 sự cố đang mở. Chưa xuất dữ liệu thật, vì DMS còn đang dùng. Chưa tắt DMS trước khi đối chiếu đủ.
 3. Đo tải thật với 100 người. Mới có bộ nhớ đệm, tự gửi lại, chống gửi trùng; Apps Script chạy tối đa khoảng 30 yêu cầu cùng lúc.
 4. Các mục "Chờ chốt" trong [quyet-dinh.md](quyet-dinh.md).
 5. In và dán bản nội quy 1.1 (`tai-lieu/phim-truong/Nội quy phòng Studio v1.1.pdf`, A3). QR trên đó mở trang mới, nên chỉ dán sau khi trang mới đã lên.
+6. Mở quyền xem cho file PDF nội quy 1.1 trên Drive (Bất kỳ ai có liên kết), người phụ trách tự làm.
+7. Theo dõi tốc độ: có một lần tải dữ liệu đầu tiên quá 50 giây (28/12/2026), chưa rõ nguyên nhân; các lần sau 3 đến 5 giây.
