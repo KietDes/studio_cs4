@@ -38,6 +38,7 @@ var HT_BANG = {
   nhatKy: { ten: 'Nhật ký', cot: [['luc', 'Thời điểm', 'd'], ['email', 'Người thực hiện'], ['viec', 'Việc'], ['doiTuong', 'Đối tượng'], ['chiTiet', 'Chi tiết']] }
 };
 
+var HT_LOAI = ['Sinh viên', 'Giảng viên', 'Nhân viên'];
 // [khóa, nhãn trong trang Cấu hình, mặc định]
 var HT_CH = [
   ['clientId', 'Google Client ID (đăng nhập trang quản lý)', ''],
@@ -438,15 +439,17 @@ function duLieu_(u) {
 
 function luuHoSo_(u, y) {
   if (u.nv) loi_('Tài khoản quản lý không có hồ sơ mượn.');
-  var hoTen = chu_(y.hoTen, 80), maSo = chu_(y.maSo, 20).toUpperCase(), sdt = sdt_(y.sdt);
+  var hoTen = chu_(y.hoTen, 80), sdt = sdt_(y.sdt), loai = HT_LOAI.indexOf(y.loai) > 0 ? y.loai : HT_LOAI[0], sv = loai === HT_LOAI[0];
+  // Giảng viên, nhân viên không có mã: dùng phần đầu email, vì mã số là khóa để biết ai đã đọc nội quy
+  var maSo = (chu_(y.maSo, 20) || (sv ? '' : u.email.split('@')[0])).toUpperCase();
   if (hoTen.length < 3) loi_('Vui lòng ghi đầy đủ họ và tên.');
-  if (!maSo) loi_('Vui lòng ghi mã sinh viên hoặc mã nhân viên.');
+  if (!maSo) loi_('Vui lòng ghi mã sinh viên.');
   if (!/^0\d{9,10}$/.test(sdt)) loi_('Số điện thoại chưa đúng.');
   voiKhoa_(function () {
     var d = tim_(docBang_('nguoiDung'), 'email', u.email, 'tài khoản');
     d.hoTen = chuanHoaTen_(hoTen); d.maSo = maSo; d.sdt = sdt;
-    d.lop = chu_(y.lop, 40); d.donVi = chu_(y.donVi, 80);
-    d.loai = y.loai === 'Giảng viên' ? 'Giảng viên' : 'Sinh viên';
+    d.lop = sv ? chu_(y.lop, 40) : ''; d.donVi = chu_(y.donVi, 80);
+    d.loai = loai;
     luuDong_('nguoiDung', d);
   });
 }

@@ -26,6 +26,9 @@ window.chayThu = async () => {
   k = await mot({ nhan: n - 4 * H, han: n + H }); ck('ngoài giờ bị chặn', k.loi, k);
   k = await mot({ han: n + 4 * H, noiDung: '=1+1', mon: [{ ma: the, soLuong: 5 }] }); ck('quá số lượng thì chờ duyệt', k.trangThai === 'Chờ duyệt', k); const p2 = k.phieu;
   k = await mot({ mon: [{ ma: the, soLuong: 1 }] }, moi); ck('thiếu hồ sơ bị chặn', /hồ sơ/.test(k.loi), k);
+  const hs = { hoTen: 'Người Mới', sdt: '0922222222', donVi: 'Khoa CNTT' };
+  k = await g('luuHoSo', { ...hs, loai: 'Sinh viên', lop: '22TT01' }, moi); ck('sinh viên phải có mã', /mã sinh viên/.test(k.loi), k);
+  k = await g('luuHoSo', { ...hs, loai: 'Nhân viên', lop: 'X' }, moi); ck('nhân viên không cần mã, lớp', k.ok && k.duLieu.toi.duHoSo && k.duLieu.toi.loai === 'Nhân viên' && k.duLieu.toi.maSo === 'NGUOIMOI' && !k.duLieu.toi.lop, k);
   k = await g('huyPhieu', { phieu: p2 }, moi); ck('không hủy được phiếu người khác', k.loi, k);
   k = await g('dangNhapQL', { ten: 'kho1', matKhau: 'thu-nghiem-2' }); k = await g('doiMatKhau', { cu: 'thu-nghiem-2', moi: 'thu-nghiem-3' }, k.phien); const kho = k.phien; ck('trực kho đổi mật khẩu', k.ok, k);
   k = await g('luuCauHinh', { gt: {} }, kho); ck('trực kho không sửa cấu hình', /quyền/.test(k.loi), k);

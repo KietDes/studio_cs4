@@ -331,7 +331,7 @@ TRANG['su-co'] = () => {
 };
 TRANG['nguoi-dung'] = () => {
   if (!nguoi) goi('dsNguoiDung').then(k => { nguoi = k.ds; const o = document.getElementById('oNguoi'); if (o) o.innerHTML = veNguoi(); }).catch(err => thongBao(err.message, true));
-  return dau('Người mượn', 'Người mượn tự có tên ở đây khi đăng nhập Google lần đầu.') + `<section class="khoi"><div class="loc"><input type="search" id="timNguoi" placeholder="Tìm tên, mã số, email" aria-label="Tìm người dùng"><select id="locNguoi" aria-label="Lọc"><option value="">Tất cả</option><option value="khoa">Đang bị khóa mượn</option><option>Sinh viên</option><option>Giảng viên</option></select></div><div id="oNguoi">${veNguoi()}</div></section>`;
+  return dau('Người mượn', 'Người mượn tự có tên ở đây khi đăng nhập Google lần đầu.') + `<section class="khoi"><div class="loc"><input type="search" id="timNguoi" placeholder="Tìm tên, mã số, email" aria-label="Tìm người dùng"><select id="locNguoi" aria-label="Lọc"><option value="">Tất cả</option><option value="khoa">Đang bị khóa mượn</option><option>Sinh viên</option><option>Giảng viên</option><option>Nhân viên</option></select></div><div id="oNguoi">${veNguoi()}</div></section>`;
 };
 function veNguoi() {
   if (!nguoi) return trong('Đang tải danh sách…');
@@ -425,10 +425,15 @@ function ve() {
 }
 window.addEventListener('hashchange', () => { if (D) { ve(); window.scrollTo(0, 0); } });
 
-const oHoSo = u => `<label class="o">Họ và tên<input name="hoTen" value="${e(u.hoTen)}" required maxlength="80" autocomplete="name"></label>
-  <div class="o2"><label class="o">Bạn là<select name="loai">${chon(['Sinh viên', 'Giảng viên'], u.loai)}</select></label><label class="o">Mã sinh viên / nhân viên<input name="maSo" value="${e(u.maSo)}" required maxlength="20"></label>
-  <label class="o">Số điện thoại<input name="sdt" type="tel" value="${e(u.sdt)}" required autocomplete="tel"></label><label class="o">Lớp<input name="lop" value="${e(u.lop)}" maxlength="40"></label></div>
-  <label class="o">Khoa / Đơn vị<input name="donVi" value="${e(u.donVi)}" required maxlength="80"></label>`;
+// Sinh viên: mã, lớp, khoa. Giảng viên, nhân viên: đơn vị, mã nếu có.
+const oTheoLoai = (loai, u) => loai === 'Sinh viên'
+  ? `<div class="o2"><label class="o">Mã sinh viên<input name="maSo" value="${e(u.maSo)}" required maxlength="20"></label><label class="o">Lớp<input name="lop" value="${e(u.lop)}" required maxlength="40"></label></div>
+  <label class="o">Khoa<input name="donVi" value="${e(u.donVi)}" required maxlength="80"></label>`
+  : `<label class="o">Khoa / Đơn vị<input name="donVi" value="${e(u.donVi)}" required maxlength="80"></label>
+  <label class="o">Mã ${loai === 'Nhân viên' ? 'nhân viên' : 'giảng viên'} <small>(không có thì để trống)</small><input name="maSo" value="${e(u.maSo)}" maxlength="20"></label>`;
+const oHoSo = u => `<div class="o2"><label class="o">Bạn là<select name="loai">${chon(['Sinh viên', 'Giảng viên', 'Nhân viên'], u.loai)}</select></label><label class="o">Số điện thoại<input name="sdt" type="tel" value="${e(u.sdt)}" required autocomplete="tel"></label></div>
+  <label class="o">Họ và tên<input name="hoTen" value="${e(u.hoTen)}" required maxlength="80" autocomplete="name"></label>
+  <div id="oTheoLoai">${oTheoLoai(u.loai || 'Sinh viên', u)}</div>`;
 function veHoSo() {
   app.innerHTML = `<div class="vao" style="padding-top:8vh"><h1>Bổ sung hồ sơ</h1><p>Chỉ cần ghi một lần. Thông tin này dùng để đối chiếu khi giao thiết bị và phòng.</p><form id="formHoSo">${oHoSo(D.toi)}<button class="nut">Lưu và tiếp tục</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
 }
@@ -622,6 +627,7 @@ document.addEventListener('change', ev => {
     if (!(b > a)) return thongBao('Hạn trả phải sau giờ nhận.', true);
     khoang = { nhan: a, han: b }; taiRanh();
   }
+  if (t.name === 'loai' && document.getElementById('oTheoLoai')) document.getElementById('oTheoLoai').innerHTML = oTheoLoai(t.value, Object.fromEntries(new FormData(t.form)));
   if (i === 'oMuon' || i === 'oTra') capNhatChon();
   if (i === 'lsTu' || i === 'lsDen') { const a = +new Date(document.getElementById('lsTu').value + 'T00:00'), b = +cong(document.getElementById('lsDen').value + 'T00:00', 1); if (a < b) { lsLuu = { ...lsLuu, tu: a, den: b, ds: null }; document.getElementById('oLs').innerHTML = veLs(); taiLichSu(); } }
   if (i === 'bcTu' || i === 'bcDen') { const a = +new Date(document.getElementById('bcTu').value + 'T00:00'), b = +cong(document.getElementById('bcDen').value + 'T00:00', 1); if (a < b) { bcTu = a; bcDen = b; bcLuu = null; ve(); } }
