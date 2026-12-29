@@ -11,7 +11,7 @@ Góp ý lần 2 đã sửa xong (xem nhật ký 29/12/2026). Còn chờ: ảnh 3
 - `/muon`: mượn thiết bị, mượn Studio theo lịch, lượt của tôi, gia hạn, báo sự cố, xác nhận đã đọc nội quy.
 - `/admin`: tổng quan, phiếu, phòng, kho (thêm, sửa, dán từ Excel), sự cố, người mượn, báo cáo, góp ý, nội dung, tài khoản, cấu hình.
 - Trợ lý hỏi đáp, bong bóng góp ý, nút Zalo.
-- Video người mượn 1 phút 22 giây trong trang Hướng dẫn; video quản lý 3 phút 19 giây ở `tai-lieu/video/` (không lên git).
+- Video người mượn 1 phút 22 giây trong trang Hướng dẫn; video quản lý 3 phút 25 giây ở `tai-lieu/video/` (không lên git).
 
 ## Còn lại
 1. Thử thật (bước 7 trong [trien-khai.md](trien-khai.md)): một lượt thiết bị, một lượt Studio, email, lịch, ảnh trả. **Chưa ai thử.** Lượt Studio gửi email cho cả hai quản lý, phải hỏi trước khi thử.
