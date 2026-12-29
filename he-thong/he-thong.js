@@ -164,7 +164,7 @@ function veNhe() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lucD > 45000) lamMoi(); });
 setInterval(() => { if (!document.hidden && Date.now() - lucD > 120000) lamMoi(); }, 30000);
-let choVe = false; const dangLam = new Set();   // choVe: đang mở hộp thoại khác thì đóng hộp mới vẽ lại trang
+let choVe = false; const dangLam = new Set(); window.DANG_BAN = () => dangLam.size || Object.keys(gio).length;   // choVe: đang mở hộp thoại khác thì đóng hộp mới vẽ lại trang
 hop.addEventListener('close', () => { if (choVe && D) { choVe = false; const y = scrollY; ve(); scrollTo(0, y); } });
 /** Làm một việc từ nút bấm: khóa nút, gọi, báo kết quả, vẽ lại. */
 async function lam(nut, viec, duLieu, xong) {

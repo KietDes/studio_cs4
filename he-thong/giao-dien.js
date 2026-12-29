@@ -21,6 +21,22 @@
     document.querySelectorAll('button[data-gd=nen]').forEach(x => { x.innerHTML = hinhNen(); x.setAttribute('aria-label', nhanNen()); });
   });
   document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-gd-cho]').forEach(o => { o.outerHTML = nut(); }));
+
+  /* Điện thoại hay giữ trang cũ trong thẻ đang mở. Lúc mở và lúc quay lại thì so số ?v= với trang trên mạng, khác thì tự tải lại.
+   * Đang điền, đang chọn máy, đang gửi thì để lần sau. Mỗi bản mới chỉ tự tải lại một lần. */
+  const soBan = s => (s.match(/giao-dien\.js\?v=(\w+)/) || [])[1], banNay = soBan(minh); let lucXem = 0;
+  const dangBan = () => document.querySelector('dialog[open]') || document.activeElement?.matches('input,select,textarea') || window.DANG_BAN?.() ||
+    [...document.querySelectorAll('input:not([type=checkbox],[type=radio],[type=hidden]),textarea')].some(o => o.value !== o.defaultValue);
+  const xemBanMoi = async () => {
+    if (!banNay || document.hidden || Date.now() - lucXem < 60000) return; lucXem = Date.now();
+    try {
+      const moi = soBan(await (await fetch(location.pathname, { cache: 'no-store' })).text());
+      if (!moi || moi === banNay || sessionStorage.getItem('daTaiBan') === moi || dangBan()) return;
+      await fetch(location.pathname, { cache: 'reload' }); sessionStorage.setItem('daTaiBan', moi); location.reload();
+    } catch {}   // mất mạng hoặc bị chặn lưu: dùng tiếp bản đang có
+  };
+  addEventListener('load', () => setTimeout(xemBanMoi, 800));
+  document.addEventListener('visibilitychange', xemBanMoi); addEventListener('pageshow', ev => ev.persisted && xemBanMoi());
   if (!anh) return;
 
   /* ---------- tiếng Anh ---------- */
