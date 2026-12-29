@@ -32,12 +32,14 @@ studio_cs4/
 │   ├── HeThong.gs      doPost cho trang mượn và admin
 │   ├── NoiDung.gs      bản gốc quy trình, nội quy, hỏi đáp
 │   ├── DuLieuDau.gs    danh mục thiết bị ban đầu
+│   ├── BaoTri.gs      sao lưu tuần, lưu trữ quý, cảnh báo cột Sheet, cài lại từ đầu
 │   └── ChuyenDMS.gs    nhập dữ liệu DMS, chạy một lần rồi xóa
 ├── assets/             logo, favicon, ảnh; thiet-bi/ (ảnh nhỏ 3KB, tên là 8 ký tự đầu của ID ảnh); canh-3d.mp4, .webp (hoạt cảnh đăng nhập, banner)
 ├── tai-lieu/           phim-truong/ (PDF, bản in, ảnh gốc) · thiet-bi/, video/ (nội bộ, không lên git)
-├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/, anh-thiet-bi/ (ảnh gốc M0001.jpg…) (không lên git)
+├── du-lieu/            hệ thống tự tạo: anh-tra/, gop-y/, sao-luu/ (xlsx hằng tuần), goi-cai-dat/ (zip), anh-thiet-bi/ (ảnh gốc M0001.jpg…) (không lên git)
 ├── kiem-thu/           dịch vụ Google giả lập và bộ kiểm thử
 ├── bo-nao/             trạng thái, quyết định, triển khai, nhật ký
+├── CAI-DAT-MOI.md      cài ở tài khoản khác; dong_goi.py tạo gói zip
 ├── build_webapp.py     index.html → webapp.html; NoiDung.gs → noi-dung-goc.js (--noi-dung)
 ├── build_noi_quy.py    ban-in.html → PDF nội quy A3 và mã QR
 └── *.gsheet, *.gform   lối tắt tới Sheet, Form thật
@@ -55,6 +57,14 @@ studio_cs4/
 - Giới hạn cho người mượn: `HT_XA` 60 ngày, `HT_GIO_PHONG` 15 giờ. Trigger `khiDoiCauTruc` làm mới bộ nhớ khi Sheet bị thêm, xóa dòng.
 - Sửa bất kỳ file nào trong `he-thong/` thì chạy `python build_webapp.py --noi-dung` để đổi số `?v=`, nếu không điện thoại còn dùng bản cũ.
 - Chữ mới trên giao diện: thêm dòng dịch vào `tieng-anh.js`; tên người, chữ người dùng nhập thì bọc `translate="no"`.
+
+## Từ bản góp ý lần 2 (29/12/2026)
+- Không có bước giao máy, giao phòng: duyệt xong (hoặc tự duyệt) là "Đang mượn", số liệu tính ngay; phòng đến giờ tự thành "Đang sử dụng".
+- Phòng trùng giờ: máy chủ trả `loi_` kèm `trung`, trang hiện giờ bận và giờ trống gần nhất. Không ghi dòng.
+- Mã số, số điện thoại mỗi người là duy nhất (`luuHoSo_`, `nguoiCho_`); trùng thì gộp bằng `gopHoSo_`.
+- Báo cáo, lịch sử đọc cả trang quý: dùng `phieuCaLuuTru_`, không đọc thẳng `phieu`.
+- Nhóm thiết bị chọn từ `dsNhom` trong Cấu hình. Từ gần nghĩa khi tìm: `GAN_NGHIA` trong `he-thong.js`.
+- Đừng dùng dịch vụ Google cần quyền mới (vd. `Session.getEffectiveUser`): trigger và Web App ngừng chạy tới khi được cấp quyền lại.
 
 ## Chạy thử
 Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở `http://localhost:8765/muon/?thu` hoặc `/admin/?thu` (dữ liệu giả, không gửi email). Kiểm thử: gõ `await import('/kiem-thu/kiem-thu.js'); await chayThu()` trong bảng điều khiển của trang mượn; phải ra "TẤT CẢ ĐẠT". Đo tương phản, tràn khung, câu chưa dịch: `kiem-thu/do-giao-dien.js`.

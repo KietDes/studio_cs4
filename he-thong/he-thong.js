@@ -616,7 +616,7 @@ const thangDs = o => Object.keys(o).sort().map(k => ['Tháng ' + Number(k.slice(
 function veBc() {
   if (!bcLuu) return trong('Đang tính báo cáo…');
   const t = bcLuu.thietBi, g = t.tong, p = bcLuu.phong, s = bcLuu.suCo, o = (n, c) => `<div><b>${n}</b><span>${c}</span></div>`, k = (h, n) => `<section class="khoi"><h2>${h}</h2>${n}</section>`;
-  return `<h2 style="margin:4px 0 10px">Thiết bị</h2><div class="soLieu">${o(g.phieu, 'phiếu đã giao')}${o(g.cai, 'thiết bị cho mượn')}${o(g.daTra ? Math.round(g.dungHan / g.daTra * 100) + '%' : '—', 'trả đúng hạn')}${o(g.quaHan, 'món đang quá hạn')}${o(s.tong, 'sự cố')}${o(s.chiPhi.toLocaleString('vi') + 'đ', 'chi phí sửa chữa')}</div>
+  return `<h2 style="margin:4px 0 10px">Thiết bị</h2><div class="soLieu">${o(g.phieu, 'phiếu đã mượn')}${o(g.cai, 'thiết bị cho mượn')}${o(g.daTra ? Math.round(g.dungHan / g.daTra * 100) + '%' : '—', 'trả đúng hạn')}${o(g.quaHan, 'món đang quá hạn')}${o(s.tong, 'sự cố')}${o(s.chiPhi.toLocaleString('vi') + 'đ', 'chi phí sửa chữa')}</div>
     <div class="hai">${k('Lượt mượn theo tháng', cotNgang(thangDs(t.thang)))}${k('Thiết bị mượn nhiều', cotNgang(t.topThietBi))}${k('Người mượn nhiều', cotNgang(t.topNguoi))}${k('Mục đích mượn', cotNgang(t.mucDich))}</div>
     <h2 style="margin:26px 0 10px">Phim trường</h2><div class="soLieu">${o(p.luot, 'lượt mượn phòng')}${o(p.gio, 'giờ sử dụng')}${o(p.huy, 'lượt hủy hoặc bị từ chối')}${o(p.diem ?? '—', 'điểm hài lòng (trên 5)')}</div>
     <div class="hai">${k('Lượt phòng theo tháng', cotNgang(thangDs(p.thang)))}${k('Theo đơn vị', cotNgang(p.donVi))}</div>`;
