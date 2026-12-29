@@ -498,8 +498,8 @@ function timLuotTrung_(rows, muon, tra, boQuaMa) {
 
 function khiDangKyMuon(e) {
   var biTrung = [], saiGio = false;
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  var lock = e.trongKhoa ? null : LockService.getScriptLock();   // trang web đã giữ khóa sẵn
+  if (lock) lock.waitLock(30000);
   try {
     var tl = {};
     e.response.getItemResponses().forEach(function (r) { tl[r.getItem().getTitle()] = r.getResponse(); });
@@ -524,6 +524,7 @@ function khiDangKyMuon(e) {
     if (last > 1 && muon && tra && !saiGio) {
       var cu = sh.getRange(2, 1, last - 1, COT_MP.length).getValues();
       biTrung = timLuotTrung_(cu, muon, tra);
+      if (biTrung.length && e.web) return { trung: biTrung.map(function (r) { return { muon: r[C.muon].getTime(), tra: r[C.tra].getTime() }; }) };   // trang web từ chối ngay, không ghi dòng, không gửi email
       if (biTrung.length) ghiChu.push('Trùng lịch với ' + biTrung.map(function (r) { return r[C.maLuot] || ('STT ' + r[C.stt]); }).join(', '));
     }
     var dong = last + 1;
@@ -539,7 +540,7 @@ function khiDangKyMuon(e) {
     SpreadsheetApp.flush(); // ghi xong hẳn rồi mới mở khóa, để đơn gửi cùng lúc thấy được lượt này
     doiPhienBan_('phong');
   } finally {
-    lock.releaseLock();
+    if (lock) lock.releaseLock();
   }
   // Sai giờ / trùng lịch: không giữ chỗ, không lên lịch Google, báo ngay cho người đăng ký
   if (saiGio || biTrung.length) {
@@ -967,7 +968,8 @@ function doGet(e) {
   }
   var html = docCacheLon_(cache, 'trangWeb');
   if (!html) {
-    html = DriveApp.getFileById(ID_FILE_TRANG_WEB).getBlob().getDataAsString('UTF-8');
+    var tep; try { tep = DriveApp.getFileById(ID_FILE_TRANG_WEB); } catch (err) { tep = DriveApp.getFilesByName('webapp.html').next(); }   // tài khoản mới: tìm theo tên
+    html = tep.getBlob().getDataAsString('UTF-8');
     ghiCacheLon_(cache, 'trangWeb', html, 21600);
   }
   var d = layDuLieuTrangWeb_(cache);

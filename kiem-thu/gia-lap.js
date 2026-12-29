@@ -6,6 +6,7 @@
     constructor(ten) { this.ten = ten; this.o = []; this.max = 1000; }
     getName() { return this.ten; } getSheetId() { return 1; } getMaxRows() { return this.max; } getMaxColumns() { return 26; }
     getLastRow() { let n = this.o.length; while (n && !(this.o[n - 1] || []).some(v => v !== '' && v != null)) n--; return n; }
+    deleteRow(r) { this.o.splice(r - 1, 1); return this; }
     insertRowsAfter(_, n) { this.max += n; return this; }
     appendRow(r) { this.o[this.getLastRow()] = r.slice(); return this; }
     getRange(r, c, h = 1, w = 1) {
@@ -21,18 +22,18 @@
     }
     getConditionalFormatRules() { return []; }
   }
-  const trang = {}, ss = pro({ getSheetByName: t => trang[t] || null, insertSheet: t => trang[t] = pro(new Trang(t)), getId: () => 'SHEET', getUrl: () => 'https://sheet.gia-lap', getSpreadsheetLocale: () => 'vi_VN' });
+  const trang = {}, ss = pro({ getSheetByName: t => trang[t] || null, getSheets: () => Object.values(trang), insertSheet: t => trang[t] = pro(new Trang(t)), getId: () => 'SHEET', getUrl: () => 'https://sheet.gia-lap', getSpreadsheetLocale: () => 'vi_VN' });
   const props = {}, bo = {}, chiaSe = [], tepChu = {}, tep = {}, mail = [], suKien = []; let trig = [], khoa = false, dem = 0;
   const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_');
   const f2 = n => String(n).padStart(2, '0');
   const blob = d => ({ getDataAsString: () => typeof d === 'string' ? d : decodeURIComponent(escape(String.fromCharCode(...d))), getBytes: () => d });
   Object.assign(window, {
-    SpreadsheetApp: { getActive: () => ss, flush() {}, newDataValidation: () => moi('v'), newConditionalFormatRule: () => moi('r') },
+    SpreadsheetApp: { ProtectionType: {}, getActive: () => ss, flush() {}, newDataValidation: () => moi('v'), newConditionalFormatRule: () => moi('r') },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { if (new Blob([v]).size > 9000) throw new Error('Property quá 9KB: ' + k); props[k] = v; }, setProperties: o => { Object.values(o).forEach(v => { if (new Blob([v]).size > 9000) throw new Error('Property quá 9KB'); }); Object.assign(props, o); }, getProperties: () => ({ ...props }), deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => bo[k] ?? null, put: (k, v) => { if (new Blob([v]).size > 1e5) throw new Error('Ô nhớ quá 100KB: ' + k); bo[k] = v; }, remove: k => { delete bo[k]; }, getAll: ks => Object.fromEntries(ks.filter(k => k in bo).map(k => [k, bo[k]])), putAll: o => Object.assign(bo, o), removeAll: ks => ks.forEach(k => delete bo[k]) }) },
     LockService: { getScriptLock: () => ({ waitLock() { if (khoa) throw new Error('Khóa lồng nhau'); khoa = true; }, tryLock() { if (khoa) return false; return khoa = true; }, releaseLock() { khoa = false; } }) },
-    ScriptApp: { getProjectTriggers: () => trig.slice(), deleteTrigger: t => { trig = trig.filter(x => x !== t); }, newTrigger: f => ({ forSpreadsheet: () => ({ onChange: () => ({ create: () => trig.push({ getHandlerFunction: () => f }) }) }), timeBased: () => ({ at: luc => ({ create: () => trig.push({ getHandlerFunction: () => f, luc }) }) }) }) },
-    MailApp: { sendEmail: (toi, tieuDe, chu) => mail.push({ toi, tieuDe, chu }) },
+    ScriptApp: { WeekDay: {}, getProjectTriggers: () => trig.slice(), deleteTrigger: t => { trig = trig.filter(x => x !== t); }, newTrigger: f => ({ forSpreadsheet: () => ({ onChange: () => ({ create: () => trig.push({ getHandlerFunction: () => f }) }) }), timeBased: () => ({ onWeekDay: () => ({ atHour: () => ({ create: () => trig.push({ getHandlerFunction: () => f }) }) }), at: luc => ({ create: () => trig.push({ getHandlerFunction: () => f, luc }) }) }) }) },
+    MailApp: { getRemainingDailyQuota: () => 1500, sendEmail: (toi, tieuDe, chu) => mail.push({ toi, tieuDe, chu }) },
     CalendarApp: { getCalendarById: () => window.CalendarApp._c, Color: {}, _c: { getEvents: () => suKien.slice(), createEvent: (t, a, b) => { const tag = {}, ev = { getTag: k => tag[k], setTag: (k, v) => { tag[k] = v; }, deleteEvent: () => suKien.splice(suKien.indexOf(ev), 1), getStartTime: () => a, getEndTime: () => b, getTitle: () => t, getDescription: () => '', setDescription() {} }; suKien.push(ev); return ev; } } },
     DriveApp: (() => { const tm = ten => ({ ten, con: {}, getFoldersByName(n) { return { hasNext: () => !!this.con[n], next: () => this.con[n] }; }, createFolder(n) { return this.con[n] = tm(n); }, files: {}, getFilesByName(n) { const f = this.files[n]; return { hasNext: () => !!f, next: () => f }; }, createFile(b, nd) { if (typeof b === 'string') { const f = { nd, setContent: x => { f.nd = x; }, getBlob: () => ({ getDataAsString: () => f.nd }) }; tepChu[b] = f; return this.files[b] = f; } const id = 'ANH' + ++dem; tep[id] = b.getBytes(); return { getId: () => id, setSharing() { chiaSe.push(id); } }; } }), goc = tm('studio_cs4');
       return { Access: {}, Permission: {}, getFolderById: () => goc, getFileById: id => ({ getParents: () => ({ hasNext: () => true, next: () => goc }), getBlob: () => blob(tep[id]) }) }; })(),
@@ -54,7 +55,7 @@
   window.THU = {
     goi, chiaSe, props, tepChu, xoa: () => { delete sessionStorage.thu; }, bo, mail, trang, suKien, trig: () => trig,
     sanSang: (async () => {
-      for (const t of ['Code', 'NoiDung', 'HeThong', 'DuLieuDau', 'ChuyenDMS']) (0, eval)(await (await fetch('../apps-script/' + t + '.gs', { cache: 'no-store' })).text());
+      for (const t of ['Code', 'NoiDung', 'HeThong', 'DuLieuDau', 'ChuyenDMS', 'BaoTri']) await new Promise((ok, loi) => { const s = document.createElement('script'); s.src = '../apps-script/' + t + '.gs?' + Date.now(); s.onload = ok; s.onerror = loi; document.head.append(s); });
       if (nap()) return;
       const ch = ss.insertSheet('Cấu hình'); ch.appendRow(['Mục', 'Giá trị']);
       [['Email quản lý 1', 'quanly1@thu.test'], ['Email quản lý 2', 'quanly2@thu.test'], ['ID lịch Google (tự động)', 'L'], ['Link biểu mẫu khảo sát', 'https://ks.test']].forEach(r => ch.appendRow(r));

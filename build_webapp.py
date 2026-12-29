@@ -37,7 +37,7 @@ def inline(m):
 html = re.sub(r'src="(assets/[^"]+)"', inline, html)
 html = re.sub(r'<script src="(he-thong/[^"]+)"></script>', lambda m: '<script>' + (root / m.group(1)).read_text(encoding='utf-8') + '</script>', html)
 html = re.sub(r'<link rel="stylesheet" href="(he-thong/[^"]+)">', lambda m: '<style>' + (root / m.group(1)).read_text(encoding='utf-8') + '</style>', html)
-html = re.sub(r'\s*<link rel="icon"[^>]*>', '', html)
+html = re.sub(r'\s*<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>', '', html)
 # Web App chạy trong khung của Google → link sang trang mượn, admin phải là link đầy đủ, mở ở cửa sổ ngoài
 html = re.sub(r'href="((?:muon|admin|rieng-tu)/[^"]*)"', r'href="https://kietdes.github.io/studio_cs4/\1" target="_top"', html)
 (root / 'webapp.html').write_text(html, encoding='utf-8')

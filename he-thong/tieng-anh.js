@@ -8,6 +8,10 @@ mau: [
   [/^Khóa mượn: (.+)$/, 'Block borrowing: $1'], [/^Lý do: ?(.*)$/, 'Reason: $1'], [/^Kết quả: ?(.*)$/, 'Result: $1'], [/^Ghi chú: ?(.*)$/, 'Note: $1'], [/^Khi trả: (.+)$/, 'On return: $1'], [/^Khi giao: (.+)$/, 'On handover: $1'],
   [/^Cần duyệt vì: ?(.*)$/, 'Needs approval: $1'], [/^Cần quản lý duyệt vì (.+)\.$/, 'A manager must approve this: $1.'], [/^Bạn đang bị khóa mượn thiết bị: (.+)\. Liên hệ quản lý để mở lại\.$/, 'You are blocked from borrowing equipment: $1. Contact the manager to unblock.'], [/^Bạn đang bị khóa mượn thiết bị: (.+)\.$/, 'You are blocked from borrowing equipment: $1.'],
   [/^Có (\d+) phiếu quá hạn, vui lòng trả tại (.+)\.$/, '$1 overdue request(s). Please return the items to $2.'], [/^Nhận và trả tại (.+), (\S+) – (\S+)$/, 'Pick up and return at $1, $2 – $3'],
+  [/^Zalo (.+) – (0[\d ]+)$/, 'Zalo $1 – $2'],
+  [/^Chọn nhóm$/, 'Choose a group'], [/^Trống gần nhất: (.+)\.$/, 'Next free slot: $1.'], [/^mượn (.+)$/, 'borrowed $1'], [/^Zalo Thầy Kiệt (.+)$/, 'Zalo Mr. Kiệt $1'], [/^(.+): vui lòng ghi rõ hơn\.$/, '$1: please be more specific.'],
+  [/^Mã số (\S+) đã có người dùng, email (\S+)\. Nếu là bạn, hãy đăng nhập bằng email đó\. Nếu không phải, liên hệ quản lý (.+)\.$/, 'ID $1 is already used by $2. If that is you, sign in with that email. If not, contact $3.'], [/^Số điện thoại (\S+) đã có người dùng, email (\S+)\. Nếu là bạn, hãy đăng nhập bằng email đó\. Nếu không phải, liên hệ quản lý (.+)\.$/, 'Phone number $1 is already used by $2. If that is you, sign in with that email. If not, contact $3.'],
+  [/^Chưa lưu được: (.+)$/, 'Not saved: $1'], [/^Mã số hoặc số điện thoại này là của (.+), email (.+)\. Hãy chọn email đó\.$/, 'This ID or phone number belongs to $1, email $2. Choose that email.'],
   [/^Giao máy, phiếu (.+)$/, 'Hand over, request $1'], [/^Nhận lại, phiếu (.+)$/, 'Take back, request $1'], [/^Từ chối phiếu (.+)$/, 'Decline request $1'], [/^Hủy phiếu (.+)$/, 'Cancel request $1'], [/^Xin gia hạn, phiếu (.+)$/, 'Ask for more time, request $1'], [/^Gia hạn phiếu (.+)$/, 'Extension for request $1'],
   [/^Giao phòng, lượt (.+)$/, 'Hand over the room, booking $1'], [/^Nhận lại phòng, lượt (.+)$/, 'Take back the room, booking $1'], [/^Hủy lượt mượn phòng (.+)$/, 'Cancel room booking $1'], [/^Hủy lượt (.+)$/, 'Cancel booking $1'], [/^Sửa thiết bị (.+)$/, 'Edit item $1'], [/^Xử lý sự cố (.+)$/, 'Handle issue $1'],
   [/^Đã duyệt phiếu (.+)\.$/, 'Request $1 approved.'], [/^Đã từ chối phiếu (.+)\.$/, 'Request $1 declined.'], [/^Đã hủy phiếu (.+)\.$/, 'Request $1 cancelled.'], [/^Đã giao máy, phiếu (.+)\.$/, 'Handed over, request $1.'], [/^Đã nhận lại (\d+) món, phiếu (.+)\.$/, '$1 item(s) taken back, request $2.'], [/^Đã hủy lượt (.+)\.$/, 'Booking $1 cancelled.'],
@@ -15,7 +19,7 @@ mau: [
   [/^Phiếu (.+) đang ở trạng thái "(.+)", không làm được việc này\.$/, 'Request $1 is "$2", so this cannot be done.'], [/^Lượt này đang ở trạng thái "(.+)", không hủy được\.$/, 'This booking is "$1" and cannot be cancelled.'], [/^Lượt này đang ở trạng thái "(.+)"\.$/, 'This booking is "$1".'],
   [/^Không tìm thấy phiếu (.+)\.$/, 'Request $1 not found.'], [/^Không tìm thấy “(.+)”\. Thử từ ngắn hơn, hoặc nhắn Zalo cho quản lý\.$/, 'Nothing found for “$1”. Try a shorter word, or message the manager on Zalo.'], [/^Không tìm thấy (.+)\.$/, 'Not found: $1.'], [/^Chưa chọn (.+)\.$/, 'Please choose: $1.'], [/^Vui lòng dùng email (.+)\.$/, 'Please use an email ending in $1.'],
   [/^Mang thẻ đến nhận tại (.+)$/, 'Bring your ID card to $1'], [/^Đến (.+) nhận thiết bị, mang thẻ sinh viên hoặc thẻ cán bộ để đối chiếu\.$/, 'Collect the equipment at $1 and bring your student or staff card.'], [/^Trả đúng hạn tại (.+?)\.?$/, 'Return on time at $1.'], [/^Giờ nhận, trả: (\S+) đến (\S+), (.+)\.$/, 'Pick-up and return hours: $1 to $2, $3.'], [/^Tại (.+), từ (\S+) đến (\S+), (.+)\.$/, 'At $1, from $2 to $3, $4.'],
-  [/^Báo ngay bằng nút Báo sự cố ở mục Lượt của tôi hoặc liên hệ (.+)\. Không tự sửa\.$/, 'Report it at once with the Report a problem button under My bookings, or contact $1. Do not repair it yourself.'], [/^Kiểm tra bạn đang chọn đúng tài khoản Google, thử tải lại trang hoặc mở bằng Chrome\. Vẫn không được thì liên hệ (.+)\.$/, 'Check that you picked the right Google account, reload the page, or open it in Chrome. If it still fails, contact $1.'],
+  [/^Báo ngay bằng nút tròn đỏ có dấu chấm than ở góc phải màn hình hoặc liên hệ (.+)\. Không tự sửa\.$/, 'Report it at once with the red ! button at the bottom right, or contact $1. Do not repair it yourself.'], [/^Kiểm tra bạn đang chọn đúng tài khoản Google, thử tải lại trang hoặc mở bằng Chrome\. Vẫn không được thì liên hệ (.+)\.$/, 'Check that you picked the right Google account, reload the page, or open it in Chrome. If it still fails, contact $1.'],
   [/^Nội quy bản (\S+), (\S+)$/, 'Rules version $1, $2 (translated from Vietnamese)'], [/^Bạn đã xác nhận nội quy bản (.+)\.$/, 'You have confirmed the rules, version $1.'], [/^Đọc được (\d+) thiết bị: (.+)$/, '$1 items found: $2'], [/^Ảnh (\D.*)$/, 'Photo $1'], [/^Phòng (F\d+)$/, 'Room $1'], [/^Chọn (.+)$/, 'Select $1'], [/^Thêm (.+)$/, 'One more $1'], [/^(.+) · mức (.+)$/, '$1 · $2 priority'], [/^mức (.+)$/, '$1 priority']
 ],
 chu: `
@@ -908,7 +912,7 @@ Thiết bị bị hỏng hoặc mất thì làm gì? = What if something breaks 
 Làm sao để đăng ký phim trường? = How do I book the studio?
 Mở mục Phim trường, bấm vào giờ trống trên lịch, ghi nội dung sử dụng, xác nhận đã đọc nội quy rồi gửi. Giờ còn trống được giữ ngay, email xác nhận gửi sau 10 đến 30 phút. = Open Studio, tap a free time, describe the use, confirm the rules and send. The time is held at once; the email arrives in 10 to 30 minutes.
 Hủy lịch phim trường hoặc hủy phiếu thế nào? = How do I cancel?
-Mở mục Lượt của tôi và bấm Hủy ở lượt cần hủy. Lịch phim trường hủy được trước giờ nhận phòng. Phiếu thiết bị hủy được khi chưa nhận máy. = Open My bookings and tap Cancel. Studio bookings can be cancelled before pick-up time; equipment requests before you collect the items.
+Mở mục Lượt của tôi và bấm Hủy ở lượt cần hủy. Lịch phim trường hủy được trước giờ nhận phòng. Phiếu thiết bị hủy được trước giờ nhận máy. = Open My bookings and tap Cancel. Studio bookings can be cancelled before pick-up time; equipment requests before you collect the items.
 Không đăng nhập được thì làm sao? = I cannot sign in. What now?
 Áp dụng cho trang mượn phim trường và thiết bị, Khoa Công nghệ Thông tin, Đại học Lạc Hồng. Cập nhật 28/12/2026. = For the studio and equipment booking site, Faculty of Information Technology, Lac Hong University. Updated 28/12/2026.
 Khi đăng nhập bằng Google = When you sign in with Google
@@ -923,5 +927,65 @@ Xếp lịch, duyệt, giao và nhận lại thiết bị, phòng; gửi email n
 Ai xem được = Who can see it
 Câu hỏi cho trợ lý có thể được chuyển tới dịch vụ AI Claude của Anthropic để soạn câu trả lời. Hệ thống không gửi kèm tên, mã số hay email của bạn; bạn cũng đừng ghi thông tin riêng vào câu hỏi. = Questions to the assistant may be sent to Anthropic's Claude AI to write an answer. We do not include your name, ID or email; please keep private details out of your question.
 Xem, sửa hoặc xóa = See, change or delete
+Hủy được trước giờ nhận máy. = Can be cancelled before pick-up.
+Ghi nhớ đăng nhập trên máy này = Keep me signed in on this device
+(30 ngày, chỉ dùng trên máy riêng) = (30 days, private devices only)
+Kho · Danh sách nhóm thiết bị (cách nhau bằng dấu ;) = Stock · Equipment groups (separated by ;)
+Phiếu đang mượn = Active loans
+Đến hạn hôm nay = Due today
+Cần nhận lại trong ngày = To be returned today
+Lượt phim trường = Studio bookings
+# lượt hôm nay, # lượt sắp tới = # today, # upcoming
+Thiết bị cho mượn: # = Items lent: #
+đăng ký phim trường = booked the studio
+trả phim trường = returned the studio
+Có người mượn, trả hoặc đăng ký phòng là hiện ở đây. = Loans, returns and studio bookings appear here.
+Nhận máy ngay bây giờ = Pick up now
+Tình trạng máy = Item condition
+Đăng ký không trùng giờ là được ghi nhận ngay. = Bookings that do not overlap are recorded at once.
+Sự kiện hoặc môn học gì? = Which event or course?
+Ví dụ: Quay bài tập môn Kỹ thuật quay phim = E.g. Filming homework for Cinematography
+Diễn ra ở đâu? = Where does it take place?
+Ví dụ: Tại phim trường, nhóm 5 người = E.g. In the studio, group of 5
+Ghi rõ tên sự kiện hoặc môn học, ví dụ: Quay bài tập môn Kỹ thuật quay phim. = Name the event or course, e.g. Filming homework for Cinematography.
+Ghi rõ nơi diễn ra, ví dụ: Tại phim trường. = Say where it takes place, e.g. In the studio.
+Chụp hoặc chọn ảnh = Take or choose a photo
+Đổi ảnh = Change photo
+Nên chụp trên nền sáng = A light background works best
+Trùng thông tin = Duplicate details
+Trùng mã số hoặc số điện thoại = Same ID or phone number as another profile
+Gộp hồ sơ = Merge profiles
+Gộp hồ sơ trùng = Merge duplicate profiles
+Hồ sơ giữ lại = Profile to keep
+Chỉ gộp khi chắc chắn là cùng một người. = Merge only when you are sure it is the same person.
+Đã gộp hồ sơ. = Profiles merged.
+Hồ sơ này không còn trùng với ai. = This profile no longer has a duplicate.
+Quản trị làm được mọi việc. Trực kho duyệt, nhận lại, xử lý sự cố và xem báo cáo. = Administrators can do everything. Stock keepers approve, take back, handle issues and view reports.
+Đang tải nút đăng nhập Google… = Loading Google sign-in…
+Đang mở cửa sổ Google, thường mất vài giây. Chọn tài khoản xong trang tự vào. = Opening the Google window, it usually takes a few seconds. Pick your account and you will be signed in.
+Đã giữ máy, mời đến nhận = Reserved, come and pick it up
+Thiết bị nổi bật = Featured equipment
+Báo sự cố: thiết bị hoặc phòng bị hỏng = Report a problem: broken equipment or room
+Đến giờ dùng phòng = Time to use the room
+Kết quả = Results
+Thử từ ngắn hơn, ví dụ: túi, đèn, mic. = Try a shorter word, e.g. bag, light, mic.
+Giờ này đã có người = This time is taken
+Phim trường bận = The studio is busy
+Trống gần nhất = Next free slot
+Chọn giờ trống này = Use this slot
+Chưa thấy khung giờ trống cùng độ dài. = No free slot of the same length found.
+Đăng ký phòng thành công = Booking confirmed
+Đăng ký phòng thành công. = Booking confirmed.
+Phòng đã được giữ cho bạn = The room is reserved for you
+Nhắn Zalo báo cho người quản lý = Let the manager know on Zalo
+Câu nhắn được chép sẵn, mở Zalo rồi dán vào. = The message is copied; paste it in Zalo.
+Giờ trả phòng phải sau giờ nhận phòng. = The end time must be after the start time.
+Hãy mở bằng Chrome = Open this page in Chrome
+Hãy mở bằng Safari = Open this page in Safari
+Đăng nhập Google bên trong Zalo, Facebook thường bị treo. = Google sign-in often hangs inside Zalo or Facebook.
+Mở bằng Chrome = Open in Chrome
+Chép link = Copy link
+Hoặc bấm dấu ··· ở góc màn hình rồi chọn mở bằng trình duyệt. = Or tap ··· in the corner and choose to open in the browser.
+Đã chép link. Mở trình duyệt rồi dán vào. = Link copied. Paste it in your browser.
 `
 };

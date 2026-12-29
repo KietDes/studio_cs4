@@ -6,7 +6,7 @@
 function nhapTuDms() { var kq = voiKhoa_(nhapTuDms_); Logger.log(JSON.stringify(kq, null, 1)); return kq; }
 
 function nhapTuDms_() {
-  var DMS_TT = { Pending: HT_TT.CHO, Approved: HT_TT.DUYET, Borrowed: HT_TT.MUON, Overdue: HT_TT.MUON, Returned: HT_TT.TRA, Rejected: HT_TT.TUCHOI, Cancelled: HT_TT.HUY };
+  var DMS_TT = { Pending: HT_TT.CHO, Approved: HT_TT.MUON, Borrowed: HT_TT.MUON, Overdue: HT_TT.MUON, Returned: HT_TT.TRA, Rejected: HT_TT.TUCHOI, Cancelled: HT_TT.HUY };
   if (docBang_('phieu').some(function (p) { return p.phieu.indexOf('DMS-') === 0; })) throw new Error('Đã nhập dữ liệu DMS. Muốn nhập lại thì xóa các dòng có mã DMS- trong trang "Phiếu mượn thiết bị" và "Sự cố" trước.');
   var tm = thuMucDuLieu_('dms'), doc = function (ten) {
     var it = tm.getFilesByName(ten + '.json'); if (!it.hasNext()) throw new Error('Thiếu file du-lieu/dms/' + ten + '.json');

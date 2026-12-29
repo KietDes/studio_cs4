@@ -19,12 +19,12 @@ window.chayThu = async () => {
   for (const v of ['duyet', 'lichSu', 'luuThietBi', 'dsNguoiDung', 'luuCauHinh', 'layAnh', 'duyetGopY', 'xuatGopY']) { k = await g(v, {}, sv); ck('SV không gọi được ' + v, /không có quyền/.test(k.loi), k); }
   const tb = (await g('taiLai', {}, sv)).duLieu.thietBi, cam = tb.find(t => t.maTaiSan === '27833').ma, the = tb.find(t => /32G/.test(t.ten)).ma, tongThe = tb.find(t => t.ma === the).soLuong;
   const mot = (o, p = sv) => g('taoPhieu', { nhan: n, han: n + 5 * H, mucDich: 'Học tập', mon: [{ ma: cam, soLuong: 1 }], ...o }, p);
-  k = await mot({ maYc: 'yeucau-0001' }); ck('trong ngày tự duyệt', k.trangThai === 'Đã duyệt', k); const p1 = k.phieu;
+  k = await mot({ maYc: 'yeucau-0001' }); ck('trong ngày tự duyệt, tính đang mượn ngay', k.trangThai === 'Đang mượn', k); const p1 = k.phieu;
   k = await mot({ maYc: 'yeucau-0001' }); ck('gửi lại cùng mã không tạo phiếu 2', k.phieu === p1, k);
   k = await mot({ nhan: n + H, han: n + 2 * H }); ck('trùng máy bị chặn', k.loi, k);
   k = await mot({ nhan: n + 5 * H, han: n + 6 * H }); ck('máy có người giữ thì hết, kể cả giờ khác', /vừa hết/.test(k.loi), k);
   k = await g('taiLai', {}, sv); { const t = k.duLieu.thietBi.find(t => t.ma === cam); ck('hết máy: còn 0, báo giờ dự kiến về', t.ranh === 0 && t.ve === n + 5 * H, t); }
-  ck('email chờ gửi ở nền', k.sau === true && !T.mail.length, [k.sau, T.mail.length]); k = await g('xuLySau', {}, sv); ck('gửi email ở nền', k.so > 0 && T.mail.length === k.so, [k, T.mail.length]); const mTruoc = T.mail.length; await g('xuLySau', {}, sv); ck('không gửi email hai lần', T.mail.length === mTruoc, 0);
+  ck('email chờ gửi ở nền', k.sau === true && !T.mail.length, [k.sau, T.mail.length]); k = await g('xuLySau', {}, sv); ck('gửi email ở nền', k.so > 0 && T.mail.length === 2, [k, T.mail.length]); const mTruoc = T.mail.length; await g('xuLySau', {}, sv); ck('không gửi email hai lần', T.mail.length === mTruoc, 0);
   k = await g('taiLai', {}, sv); ck('hết việc nền thì không gọi nữa', !k.sau, k.sau);
   k = await mot({ nhan: n - 4 * H, han: n + H }); ck('ngoài giờ bị chặn', k.loi, k);
   k = await mot({ han: n + 4 * H, noiDung: '=1+1', mon: [{ ma: the, soLuong: 5 }] }); ck('quá số lượng thì chờ duyệt', k.trangThai === 'Chờ duyệt', k); const p2 = k.phieu;
@@ -39,7 +39,7 @@ window.chayThu = async () => {
   k = await g('huyPhieu', { phieu: p2 }, moi); ck('không hủy được phiếu người khác', k.loi, k);
   k = await g('dangNhapQL', { ten: 'kho1', matKhau: 'thu-nghiem-2' }); k = await g('doiMatKhau', { cu: 'thu-nghiem-2', moi: 'thu-nghiem-3' }, k.phien); const kho = k.phien; ck('trực kho đổi mật khẩu', k.ok, k);
   k = await g('luuCauHinh', { gt: {} }, kho); ck('trực kho không sửa cấu hình', /quyền/.test(k.loi), k);
-  k = await g('duyet', { phieu: p2, dongY: true }, kho); ck('duyệt', k.ok, k); k = await g('giao', { phieu: p2, ghiChu: 'đủ 5 thẻ' }, kho); ck('giao', k.ok, k); k = await g('giao', { phieu: p1 }, kho); ck('giao phiếu 2', k.ok, k); await g('xuLySau', {}, sv); ck('giao máy xong có hẹn nhắc trả', T.trig().some(t => t.getHandlerFunction() === 'nhacThietBi'), 0);
+  k = await g('duyet', { phieu: p2, dongY: true }, kho); ck('duyệt', k.ok, k); ck('duyệt xong là đang mượn, số liệu đổi ngay', k.duLieu.quanLy.phieu.find(p => p.phieu === p2).trangThai === 'Đang mượn' && k.duLieu.quanLy.thongKe.gan.some(x => x.ma === p2), k.duLieu.quanLy.thongKe); ck('không còn việc giao máy', (await g('giao', { phieu: p2 }, kho)).loi, 0); await g('xuLySau', {}, sv); ck('duyệt xong có hẹn nhắc trả', T.trig().some(t => t.getHandlerFunction() === 'nhacThietBi'), 0);
   ck('số đang mượn đúng', k.duLieu?.thietBi.find(t => t.ma === the).dangMuon === 5, 0);
   k = await g('xinGiaHan', { phieu: p1, den: n + 7 * H }, sv); ck('xin gia hạn', k.ok, k); k = await g('duyetGiaHan', { phieu: p1, dongY: true }, kho); ck('duyệt gia hạn', k.ok && k.duLieu.quanLy.phieu.find(p => p.phieu === p1).han === n + 7 * H, k);
   k = await g('nhanLai', { phieu: p2, mon: [{ id: p2 + '.1', tinhTrang: 'Tốt' }], anh: [] }, kho); ck('trả thiếu ảnh bị chặn', /ảnh/.test(k.loi), k);
@@ -48,10 +48,10 @@ window.chayThu = async () => {
   k = await g('lichSu', { loai: 'thietBi' }, kho); const anh = k.ds?.find(p => p.anhTra)?.anhTra; ck('xem ảnh trả', (await g('layAnh', { id: anh }, kho)).anh === 'QUJD', k); ck('ảnh lạ bị chặn', (await g('layAnh', { id: 'KHAC' }, kho)).loi, 0);
   const ph = { muon: n, tra: n + 2 * H, lyDo: 'Quay bài tập nhóm môn quay phim', camKet: true }, gv = { choEmail: 'gv@thu.test', hoTen: 'giảng viên a', maSo: 'gv1', sdt: '0911111111' };
   k = await g('muonPhong', ph, sv); ck('mượn phòng', k.ma, k); const mp = k.ma;
-  k = await g('muonPhong', { ...ph, ...gv, muon: n + H, tra: n + 3 * H }, kho); ck('trùng phòng bị chặn', k.loi, k);
+  k = await g('muonPhong', { ...ph, ...gv, muon: n + H, tra: n + 3 * H }, kho); ck('trùng phòng bị chặn, báo giờ bận, không ghi dòng', k.loi && k.trung?.[0].muon === n && T.trang['Mượn phòng'].o.filter(x => x && x.length).length === 2, k);
   k = await g('muonPhong', { ...ph, ...gv, muon: n + 2 * H, tra: n + 3 * H }, kho); ck('đăng ký phòng hộ', k.ok, k); const mp2 = k.ma;
   k = await g('lichPhong', { tu: n - H, den: n + 9 * H }, moi); ck('lịch ẩn tên với người mượn', k.lich?.length === 2 && !/Giảng Viên|gv@|sv1@/i.test(JSON.stringify(k.lich)), k); await g('xuLySau', {}, sv); ck('có 2 sự kiện lịch Google', T.suKien.length === 2, T.suKien.length);
-  k = await g('giaoPhong', { ma: mp }, kho); ck('giao phòng', k.ok, k); k = await g('nhanPhong', { ma: mp, tinhTrang: 'Tốt', anh: ['QUJD'] }, kho); ck('nhận phòng', k.ok && k.duLieu.quanLy.phong.find(p => p.ma === mp).trangThai === 'Đã trả', k);
+  { const sh = T.trang['Mượn phòng'], C = window.C, h = sh.o.find(r => r && r[C.maLuot] === mp); h[C.muon] = new Date(Date.now() - H); h[C.tra] = new Date(Date.now() + H); window._nho = {}; window.voiKhoa_(() => window.danhDau_('theoDoi')); k = await g('taiLai', {}, kho); ck('đến giờ tự thành đang sử dụng', k.duLieu.quanLy.phong.find(p => p.ma === mp).trangThai === 'Đang sử dụng', k.duLieu.quanLy.phong); } k = await g('nhanPhong', { ma: mp, tinhTrang: 'Tốt', anh: ['QUJD'] }, kho); ck('nhận phòng', k.ok && k.duLieu.quanLy.phong.find(p => p.ma === mp).trangThai === 'Đã trả', k);
   k = await g('huyPhong', { ma: mp2, lyDo: 'bận' }, kho); await g('xuLySau', {}, kho); ck('hủy phòng, xóa lịch', k.ok && T.suKien.length === 1, k);
   k = await g('luuNhieuTb', { ds: [{ ten: 'Máy A', nhom: 'Test', soLuong: '3' }, { ten: 'Máy B' }] }, ad); ck('thêm nhiều thiết bị', k.so === 2 && k.duLieu.thietBi.length === 94, k);
   k = await g('luuAnhTb', { ma: cam, anh: 'QUJD' }, sv); ck('SV không đổi được ảnh thiết bị', /quyền/.test(k.loi), k);
@@ -103,10 +103,10 @@ window.chayThu = async () => {
   // Củng cố: gửi lại, giành máy, mất email, chữ lạ từ biểu mẫu
   {
   const c = window.CacheService.getScriptCache(), mm = 'dangchay123'; c.put('yc:sv1@thu.test:' + mm, '"dang"', 400); k = await g('taoPhieu', { nhan: n, han: n + 5 * H, mucDich: 'Học tập', mon: [{ ma: cam, soLuong: 1 }], maYc: mm }, sv); ck('gửi lại khi lần trước còn chạy: chờ, không làm hai lần', k.ban && /đang được xử lý/.test(k.loi), k);
-  for (const p of (await g('taiLai', {}, sv)).duLieu.cuaToi.phieu.filter(p => ['Chờ duyệt', 'Đã duyệt'].includes(p.trangThai))) await g('huyPhieu', { phieu: p.phieu }, sv);
+  for (const p of (await g('taiLai', {}, sv)).duLieu.cuaToi.phieu.filter(p => p.trangThai === 'Chờ duyệt' || p.trangThai === 'Đang mượn' && p.nhan > Date.now())) await g('huyPhieu', { phieu: p.phieu }, sv);
   const dl = (await g('taiLai', {}, sv)).duLieu, giu = dl.cuaToi.phieu.filter(p => p.trangThai === 'Đang mượn').reduce((a, p) => a + p.soLuong, 0), mx = Number(dl.cauHinh.toiDaMon), ro = dl.thietBi.filter(t => t.ranh > 0 && t.trangThai === 'Sẵn sàng');
   const kq = []; for (let i = 0; i < 4; i++) kq.push(await g('taoPhieu', { nhan: n, han: n + 2 * H, mucDich: 'Học tập', mon: [{ ma: ro[i].ma, soLuong: 1 }] }, sv));
-  ck('chia nhỏ phiếu vẫn phải chờ duyệt', kq.every((x, i) => x.trangThai === (giu + i + 1 > mx ? 'Chờ duyệt' : 'Đã duyệt')), [giu, mx, kq.map(x => x.trangThai || x.loi)]);
+  ck('chia nhỏ phiếu vẫn phải chờ duyệt', kq.every((x, i) => x.trangThai === (giu + i + 1 > mx ? 'Chờ duyệt' : 'Đang mượn')), [giu, mx, kq.map(x => x.trangThai || x.loi)]);
   k = await g('taoPhieu', { nhan: n, han: n + 90 * 24 * H, mucDich: 'Học tập', mon: [{ ma: ro[5].ma, soLuong: 1 }] }, sv); ck('không giữ máy quá xa', /60 ngày/.test(k.loi) || /rơi vào|trong giờ/.test(k.loi), k);
   k = await g('muonPhong', { ...ph, muon: n + 200 * 24 * H, tra: n + 201 * 24 * H }, sv); ck('không giữ phòng cả năm', /tối đa 15 giờ/.test(k.loi), k); k = await g('muonPhong', { ...ph, muon: n + 200 * 24 * H, tra: n + 200 * 24 * H + H }, sv); ck('không đặt phòng quá xa', /60 ngày/.test(k.loi), k);
   await g('xuLySau', {}, sv); const gui = window.MailApp.sendEmail, m0 = T.mail.length; window.MailApp.sendEmail = () => { throw new Error('hết hạn mức'); }; await g('gopY', { phan: 'Khác', noiDung: 'thử hàng chờ khi email lỗi' }, sv); await g('huyPhieu', { phieu: kq[0].phieu, lyDo: 'thử' }, ad); await g('xuLySau', {}, sv); window.MailApp.sendEmail = gui;
@@ -116,6 +116,26 @@ window.chayThu = async () => {
   const HM = window.HOI_MP, tl = { [HM.hoTen]: '=HYPERLINK("http://a";"b")', [HM.ma]: '+123', [HM.email]: 'x@thu.test', [HM.donVi]: 'CNTT', [HM.sdt]: '=1+1', [HM.muon]: new Date(n + 50 * H), [HM.tra]: new Date(n + 51 * H), [HM.lyDo]: '=IMPORTDATA("http://a")' };
   window.khiDangKyMuon({ response: { getTimestamp: () => new Date(), getItemResponses: () => Object.keys(tl).map(q => ({ getItem: () => ({ getTitle: () => q }), getResponse: () => tl[q] })) } }); const hang = T.trang['Mượn phòng'].o.at(-1); ck('biểu mẫu: không ghi được công thức', !hang.some(o => /^[=+@]/.test(String(o))), hang);
   const nk = window.docBang_('noiDung').length, d = window.docBang_('noiDung')[0]; d.tieuDe = 'Phòng Studio CS4'; window.voiKhoa_(() => window.luuDong_('noiDung', d)); try { window.doiTenPhimTruong(); } catch (e) { ck('đổi tên chạy được', false, e.message); } ck('đổi tên thống nhất, giữ chữ gốc', window.docBang_('noiDung')[0].tieuDe === 'Phim trường' && window.docBang_('noiDung').length === nk && window.docBang_('nhatKy').some(o => /Phòng Studio CS4/.test(o.chiTiet)), window.docBang_('noiDung')[0].tieuDe);
+  }
+  // Góp ý lần 2
+  {
+  k = await g('muonPhong', { muon: n + 60 * H, tra: n + 61 * H, suKien: 'aaaaaaa', oDau: 'x', camKet: true }, sv); ck('nội dung ghi cho có bị chặn', /ghi rõ/.test(k.loi), k);
+  k = await g('muonPhong', { muon: n + 60 * H, tra: n + 61 * H, suKien: 'Quay bài tập nhóm', oDau: 'Tại phim trường', camKet: true }, sv); ck('nội dung gồm sự kiện và nơi diễn ra', k.ma && window.docPhong_().find(p => p.ma === k.ma).lyDo === 'Quay bài tập nhóm · Ở: Tại phim trường', k);
+  const kd = (await g('dangNhap', { idToken: 'trung@thu.test' })).phien, h1 = { hoTen: 'Người Trùng', loai: 'Sinh viên', lop: '22TT01', donVi: 'Khoa Công nghệ Thông tin' };
+  k = await g('luuHoSo', { ...h1, maSo: '122000001', sdt: '0955555555' }, kd); ck('mã số đã có người dùng', /Mã số.*đã có/.test(k.loi) && !/sv1@/.test(k.loi), k);
+  k = await g('luuHoSo', { ...h1, maSo: '122000099', sdt: '0900000003' }, kd); ck('số điện thoại đã có người dùng', /Số điện thoại.*đã có/.test(k.loi), k);
+  const nk = window.docBang_('nhatKy').length, dem = () => window.docBang_('nguoiDung').length, truoc = dem();
+  window.voiKhoa_(() => window.themDong_('nguoiDung', [{ email: 'sv1cu@thu.test', hoTen: 'sinh viên một', maSo: '122000001', sdt: '0944444444', loai: 'Sinh viên', tao: new Date(2020, 1, 1) }]));
+  const pc = { id: 'X.1', phieu: 'TB-CU', tao: new Date(2020, 1, 1), nhan: new Date(2020, 1, 1), han: new Date(2020, 1, 2), lucTra: new Date(2020, 1, 2), maTb: cam, tenTb: 'Máy cũ', soLuong: 1, email: 'sv1cu@thu.test', hoTen: 'sinh viên một', trangThai: 'Đã trả' };
+  window.voiKhoa_(() => window.themDong_('phieu', [pc])); window._nho = {};
+  const dsT = (await g('dsNguoiDung', {}, ad)).ds; ck('đánh dấu hồ sơ trùng', dsT.filter(x => x.trung).length >= 2, dsT.filter(x => x.trung).map(x => x.email));
+  window._nho = {}; const so = window.gopHoSoTrung(); ck('tự gộp một người hai hồ sơ, giữ bản cũ ở nhật ký', so === 1 && dem() === truoc && window.docBang_('phieu').find(p => p.phieu === 'TB-CU').email === 'sv1@thu.test' && window.docBang_('nhatKy').length > nk, [so, dem(), truoc]);
+  window._nho = {}; const np = window.docBang_('phieu').length, lt = window.luuTruQuy(), q1 = T.trang['Quý 1-2020 · Thiết bị']; ck('lưu trữ quý: chép sang trang quý, rời trang chính', q1 && q1.getLastRow() === 2 && window.docBang_('phieu').length === np - lt.roiTrangChinh && lt.roiTrangChinh >= 1, lt);
+  const lt2 = window.luuTruQuy(); ck('lưu trữ quý: chạy lại không trùng', q1.getLastRow() === 2 && !lt2.phieu && !lt2.phong, lt2);
+  k = await g('lichSu', { loai: 'thietBi', tu: 0 }, kho); ck('lịch sử đọc cả trang quý', k.ds.some(p => p.phieu === 'TB-CU') && dem() === truoc, k.ds?.length);
+  k = await g('luuThietBi', { tb: { ten: 'Máy lạ', nhom: 'nhóm tự gõ', soLuong: 1, trangThai: 'Sẵn sàng' } }, ad); ck('nhóm ngoài danh sách bị chặn', /nhóm/.test(k.loi), k);
+  k = await g('luuThietBi', { anh: 'QUJD', tb: { ten: 'Máy có ảnh', nhom: 'âm thanh', soLuong: 1, trangThai: 'Sẵn sàng' } }, ad); const mo = k.duLieu?.thietBi.find(t => t.ten === 'Máy có ảnh'); ck('thêm máy kèm ảnh', mo?.nhom === 'Âm thanh' && /googleusercontent/.test(mo.anh), k.loi || mo);
+  const cn = window.capNhatGopY2(); ck('cập nhật dữ liệu cũ chạy được', !Object.keys(cn).some(x => x !== 'saoLuuTruoc' && /LỖI/.test(cn[x])) && T.trig().some(t => t.getHandlerFunction() === 'viecTuan'), cn);
   }
   // 100 người mở trang: chỉ đọc lại Sheet khi có thay đổi
   const t0 = performance.now(); let loi = 0; for (let i = 0; i < 100; i++) if (!(await g('taiLai', {}, sv)).ok) loi++; ck('100 lượt tải liên tiếp không lỗi', !loi, loi);
