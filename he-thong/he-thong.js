@@ -740,11 +740,13 @@ const oHoSo = u => `<div class="o2"><label class="o">Bạn là<select name="loai
 function veHoSo() {
   app.innerHTML = `<div class="vao" style="padding-top:8vh"><h1>Bổ sung hồ sơ</h1><p>Chỉ cần ghi một lần. Thông tin này dùng để đối chiếu khi giao thiết bị và phòng.</p><form id="formHoSo">${oHoSo(D.toi)}<button class="nut">Lưu và tiếp tục</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
 }
+/** Máy chủ nạp sẵn dữ liệu chung trong lúc người dùng còn đang chọn tài khoản, đăng nhập xong đỡ chờ. */
+const danhThuc = () => { if (!window.THU) fetch(CH.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"viec":"san"}' }).catch(() => {}); };
 function veVao() { veVao_(); ganPhim(); }
 function veVao_() {
   const logo = '<img class="logo" src="../assets/logo-phim-truong.png" alt="Phim trường Lạc Hồng">';
   delete document.body.dataset.muc;
-  if (!window.THU) fetch(CH.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"viec":"san"}' }).catch(() => {});   // đánh thức máy chủ trước, lúc bấm đăng nhập đỡ chờ
+  danhThuc();
   if (ADMIN) {
     app.innerHTML = `<div class="cong"><div class="congAnh">${CANH}</div><div class="vao">${GD.nut()}${logo}<h1>Trang quản lý</h1><p>Dành cho quản trị và trực kho.</p>
       <form id="formVao"><label class="o">Tên đăng nhập<input name="ten" required autocomplete="username" autocapitalize="none"></label><label class="o">Mật khẩu<span class="mk"><input name="matKhau" type="password" required autocomplete="current-password">${MAT}</span></label><label class="tich"><input type="checkbox" name="nho" ${nhoQL() ? 'checked' : ''}><span>Ghi nhớ đăng nhập trên máy này <small class="mo">(30 ngày, chỉ dùng trên máy riêng)</small></span></label><button class="nut to">Đăng nhập</button></form>
@@ -754,7 +756,7 @@ function veVao_() {
   const san = CH.clientId || window.THU;
   app.innerHTML = `<div class="cong"><div class="congAnh">${CANH}</div><div class="vao">${GD.nut()}${logo}<h1>Mượn phim trường và thiết bị</h1>
     <p>${san ? 'Chọn máy, giữ phòng, theo dõi hạn trả. Đăng nhập một lần bằng Google.' : 'Trang đang được cài đặt, chưa mở đăng nhập. Trong lúc chờ, đăng ký phòng bằng biểu mẫu; cần mượn thiết bị thì nhắn Zalo cho quản lý.'}</p>
-    ${san ? TRONG_APP() + '<div id="nutGoogle"><span class="mo">Đang tải nút đăng nhập Google…</span></div><p class="mo" id="choGoogle" hidden>Đang mở cửa sổ Google, thường mất vài giây. Chọn tài khoản xong trang tự vào.</p>' : '<div class="hang"><a class="nut" href="https://docs.google.com/forms/d/e/1FAIpQLSd_K6QKq8PW7napNNeCpgOs9NyGvSUvjiO4_RS1k7Qlh1S6SQ/viewform">Đăng ký phim trường</a></div>'}
+    ${san ? TRONG_APP() || '<div id="nutGoogle"><span class="mo">Đang tải nút đăng nhập Google…</span></div><p class="mo" id="choGoogle" hidden>Đang mở cửa sổ Google, thường mất vài giây. Chọn tài khoản xong trang tự vào.</p>' : '<div class="hang"><a class="nut" href="https://docs.google.com/forms/d/e/1FAIpQLSd_K6QKq8PW7napNNeCpgOs9NyGvSUvjiO4_RS1k7Qlh1S6SQ/viewform">Đăng ký phim trường</a></div>'}
     <p class="duoiVao"><a href="../">Trang giới thiệu</a><a href="../rieng-tu/">Quyền riêng tư</a></p></div></div>`;
   app.insertAdjacentHTML('beforeend', `<div class="noi">${ZALO()}</div>`);
   if (CH.clientId && !window.THU) nutGoogle();
@@ -765,17 +767,22 @@ function veDoiMk() {
   app.innerHTML = `<div class="vao"><img src="../assets/logo-phim-truong.png" alt="Phim trường Lạc Hồng"><h1>Đặt mật khẩu mới</h1><p>Mật khẩu ban đầu ai cũng đoán được, vì vậy cần đổi trước khi vào trang quản lý.</p><form id="formDoiMk">${oMk}<button class="nut">Lưu mật khẩu mới</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
 }
 const doiMk = (f, n) => f.moi !== f.lai ? (hop.open ? hop.querySelector('.loiO').textContent = 'Hai lần nhập mật khẩu mới chưa giống nhau.' : thongBao('Hai lần nhập mật khẩu mới chưa giống nhau.', true)) : lam(n, 'doiMatKhau', { cu: f.cu, moi: f.moi }, 'Đã đổi mật khẩu.');
-/* Mở link trong Zalo, Facebook: Google chặn hoặc tải rất lâu. Chỉ cách mở bằng trình duyệt thật. */
+/* Mở link trong Zalo, Facebook: Google không cho đăng nhập ở đó, trang Google hiện trắng. Bỏ hẳn nút Google, chỉ đường sang trình duyệt thật.
+ * iPhone: trình duyệt trong ứng dụng không có chữ "Safari/" ở cuối; ứng dụng thêm vào màn hình chính cũng vậy nên phải trừ ra. */
 const TRONG_APP = () => {
-  const ua = navigator.userAgent; if (!/Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(ua)) return '';
-  const l = location.origin + location.pathname;
-  return `<div class="canh"><b>Hãy mở bằng ${/iPhone|iPad/.test(ua) ? 'Safari' : 'Chrome'}</b><br>Đăng nhập Google bên trong Zalo, Facebook thường bị treo.<div class="hang" style="margin-top:10px">${/Android/i.test(ua) ? `<a class="nut nho" href="intent://${l.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end">Mở bằng Chrome</a>` : ''}<button class="nut nho phu" type="button" data-chep="${e(l)}" data-viec="daChep">Chép link</button></div>${/Android/i.test(ua) ? '' : '<p style="margin-top:8px">Hoặc bấm dấu ··· ở góc màn hình rồi chọn mở bằng trình duyệt.</p>'}</div>`;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua);
+  if (!/Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(ua) && !(ios && !/Safari\//.test(ua) && !navigator.standalone)) return '';
+  const l = location.origin + location.pathname, khong = l.replace(/^https?:\/\//, ''), ten = ios ? 'Safari' : 'Chrome';
+  return `<div class="canh moNgoai"><b>Mở bằng ${ten} để đăng nhập</b><p>Google không cho đăng nhập bên trong Zalo, Facebook.</p>
+    <a class="nut to" id="moNgoai" href="${ios ? 'x-safari-https://' + khong : `intent://${khong}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(l)};end`}">Mở bằng ${ten}</a>
+    <div id="cachKhac"><p><b>Bấm mà không mở?</b></p><ol><li>Bấm dấu ··· ở góc trên bên phải.</li><li>Chọn mở bằng trình duyệt.</li></ol><button class="nut phu" type="button" data-chep="${e(l)}" data-viec="daChep">Chép link</button></div></div>`;
 };
 function nutGoogle() {
+  if (!document.getElementById('nutGoogle')) return;
   const dung = () => {
     google.accounts.id.initialize({ client_id: CH.clientId, callback: r => vaoBang(r.credential) });
     const o = document.getElementById('nutGoogle');
-    if (o) google.accounts.id.renderButton(o, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'vi', width: 280, click_listener: () => { document.getElementById('choGoogle').hidden = false; } });
+    if (o) google.accounts.id.renderButton(o, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'vi', width: 280, click_listener: () => { danhThuc(); document.getElementById('choGoogle').hidden = false; } });
   };
   if (window.google?.accounts) return dung();
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = dung;
@@ -918,6 +925,7 @@ function veGiuForm() { const f = document.getElementById('formPhong'), v = f && 
 
 document.addEventListener('click', ev => {
   const ch = ev.target.closest('[data-chep]'); if (ch) navigator.clipboard?.writeText(ch.dataset.chep).catch(() => {});
+  if (ev.target.closest('#moNgoai')) return void setTimeout(() => { if (!document.hidden) document.getElementById('cachKhac')?.classList.add('noi1'); }, 1500);   // vẫn còn ở đây: ứng dụng chặn, tô rõ cách làm tay
   const b = ev.target.closest('[data-viec]');
   if (b) { ev.preventDefault(); return VIEC[b.dataset.viec](b.dataset.ma, b); }
   const ng = ev.target.closest('.ngay');

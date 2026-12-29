@@ -1012,12 +1012,15 @@ Phòng đã được giữ cho bạn = The room is reserved for you
 Nhắn Zalo báo cho người quản lý = Let the manager know on Zalo
 Câu nhắn được chép sẵn, mở Zalo rồi dán vào. = The message is copied; paste it in Zalo.
 Giờ trả phòng phải sau giờ nhận phòng. = The end time must be after the start time.
-Hãy mở bằng Chrome = Open this page in Chrome
-Hãy mở bằng Safari = Open this page in Safari
-Đăng nhập Google bên trong Zalo, Facebook thường bị treo. = Google sign-in often hangs inside Zalo or Facebook.
+Mở bằng Chrome để đăng nhập = Open in Chrome to sign in
+Mở bằng Safari để đăng nhập = Open in Safari to sign in
+Google không cho đăng nhập bên trong Zalo, Facebook. = Google does not allow sign-in inside Zalo or Facebook.
 Mở bằng Chrome = Open in Chrome
+Mở bằng Safari = Open in Safari
+Bấm mà không mở? = Button not working?
+Bấm dấu ··· ở góc trên bên phải. = Tap ··· in the top right corner.
+Chọn mở bằng trình duyệt. = Choose to open in the browser.
 Chép link = Copy link
-Hoặc bấm dấu ··· ở góc màn hình rồi chọn mở bằng trình duyệt. = Or tap ··· in the corner and choose to open in the browser.
 Đã chép link. Mở trình duyệt rồi dán vào. = Link copied. Paste it in your browser.
 `
 };

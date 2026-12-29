@@ -90,6 +90,11 @@ main{padding:18px 16px calc(var(--duoi) + 84px);width:100%}
 .chaoNut a:first-child{background:var(--gold);color:#1B2142}
 .chaoNut .i{width:28px;height:28px;margin-bottom:8px}
 .chaoNut b{font-size:17px}.chaoNut span{font-size:14px;opacity:.9}
+.moNgoai{padding:16px}.moNgoai>b{font-size:18px}.moNgoai .nut.to{margin:12px 0 14px}.moNgoai p{margin:4px 0 0}
+#cachKhac{border-top:1px solid rgba(128,100,20,.28);padding-top:10px}#cachKhac ol{margin:6px 0 12px;padding-left:22px}#cachKhac li{margin:3px 0}
+body:has(.moNgoai) .noi .zalo span{display:none}
+@media (max-width:899px){.cong:has(.moNgoai) .congAnh{height:150px;min-height:0;aspect-ratio:auto}}
+#cachKhac.noi1{outline:3px solid var(--gold);outline-offset:8px;border-radius:4px;border-color:transparent}
 .chao+.canh{margin-top:14px}
 .luots{display:grid;gap:12px}
 .luot{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}

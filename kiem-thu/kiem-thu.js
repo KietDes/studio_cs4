@@ -7,6 +7,7 @@ window.chayThu = async () => {
   const ck = (t, c, x) => { if (!c) { hong++; L.push('SAI  ' + t + ' → ' + (JSON.stringify(x) || '').slice(0, 300)); } else L.push('OK   ' + t); };
   const H = 36e5, d = new Date(); d.setDate(d.getDate() + 1); if (!d.getDay()) d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); const n = +d;
   let k = await g('dangNhap', { idToken: 'sv1@thu.test' }); ck('SV đăng nhập', k.ok, k); const sv = k.phien; ck('có 92 loại thiết bị', k.duLieu.thietBi.length === 92, k.duLieu.thietBi.length);
+  k = await g('san'); ck('nạp sẵn trước khi đăng nhập, không lộ dữ liệu', k.ok && Object.keys(k).filter(x => x !== 'ok').length === 0, k);
   k = await g('dangNhap', { idToken: 'nguoimoi@thu.test' }); ck('người mới chưa có hồ sơ', k.ok && !k.duLieu.toi.duHoSo, k); const moi = k.phien;
   k = await g('dangNhapQL', { ten: 'admin', matKhau: 'sai' }); ck('sai mật khẩu bị chặn', k.loi, k);
   k = await g('dangNhapQL', { ten: 'admin', matKhau: 'admin' }); ck('admin/admin vào được, buộc đổi', k.ok && k.duLieu.toi.phaiDoi && !k.duLieu.thietBi, k); const adCu = k.phien;

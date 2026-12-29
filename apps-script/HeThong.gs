@@ -328,6 +328,12 @@ function nguoiDung_(email) {
 }
 function laKho_(u) { return u.nv === true; }
 
+/** Trang đăng nhập gọi trước: đọc sẵn mọi thứ duLieu_ cần vào bộ nhớ. Không trả dữ liệu nào ra ngoài. */
+function napSan_() {
+  docNhanh_('nguoiDung'); docNhanh_('phieu'); docNhanh_('thietBi'); docPhongNhanh_(); daDoc_(); noiDungCongKhai_();
+  return {};
+}
+
 /* ---------------- CỔNG NHẬN YÊU CẦU ---------------- */
 
 // việc: [mức quyền (0 người mượn, 1 trực kho, 2 quản trị), hàm, true = trả kèm dữ liệu mới]
@@ -378,6 +384,7 @@ function doPost(e) {
     if (!_ch) _ch = nho_('cauHinh', banDoCauHinh_);
     var y = JSON.parse(e.postData.contents);
     if (y.viec === 'dangNhap') kq = dangNhap_(y);
+    else if (y.viec === 'san') kq = napSan_();
     else if (y.viec === 'dangNhapQL') kq = dangNhapQL_(y);
     else {
       var v = HT_VIEC.hasOwnProperty(y.viec) ? HT_VIEC[y.viec] : null;
