@@ -5,7 +5,7 @@
 /** Chạy một lần ở tài khoản Google mới: bảng tính trống (bắt đầu lại), hoặc bản sao lưu đã mở bằng Google Sheet (giữ dữ liệu cũ). Các bước đi kèm: CAI-DAT-MOI.md. */
 function caiDatTuDau() {
   if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'khiDangKyMuon'; })) throw new Error('Hệ thống này đã cài và đang chạy. Chỉ chạy hàm này ở bảng tính mới.');
-  var ss = SpreadsheetApp.getActive(), toi = Session.getEffectiveUser().getEmail();
+  var ss = SpreadsheetApp.getActive(), toi = DriveApp.getFileById(ss.getId()).getOwner().getEmail();
   taoCauHinh_(ss);
   // Biểu mẫu, lịch, thư mục, link của tài khoản cũ không dùng được nữa thì bỏ, để tạo cái mới
   Object.keys(banDoCauHinh_()).forEach(function (k) { if (/\(tự động\)$|^ID thư mục Drive|^Link (biểu mẫu|nhúng|sửa|trang mượn|trang quản lý)|^Google Client ID/.test(k)) ghiCauHinh_(k, ''); });
