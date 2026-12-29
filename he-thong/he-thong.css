@@ -249,16 +249,20 @@ textarea{min-height:92px;resize:vertical}
 
 /* ---------- tổng quan ---------- */
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.kpi{position:relative;display:grid;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;text-decoration:none}
+.kpi{position:relative;display:grid;align-content:start;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;text-decoration:none}
 .kpi .i{position:absolute;right:12px;top:12px;width:36px;height:36px;padding:7px;border-radius:11px;background:var(--re);color:var(--mo)}
 .kpi b{font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--mo)}
 .kpi span{margin-top:6px;font-weight:600;font-size:15px}.kpi small{color:var(--muted);font-size:13px;line-height:1.35}
 .kpi.lam b{color:var(--chu)}.kpi.lam .i{background:var(--lam-n);color:var(--chu)}
 .kpi.vang b{color:var(--vang)}.kpi.vang .i{background:var(--gold);color:#152A70}
 .kpi.do b{color:var(--red)}.kpi.do .i{background:var(--do-n);color:var(--red)}
+.chips.kyLoai{margin-bottom:12px}
+.kyChon{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:420px;margin:0 auto}
+.kyChon>div{display:grid;text-align:center}.kyChon b{font-size:18px}.kyChon .tron{width:46px;height:46px;font-size:26px;line-height:1}.kyChon .tron:disabled{opacity:.35;cursor:default}
+.kySo{text-align:center;margin:2px 0 14px}
 .bd{display:grid;grid-template-columns:24px 1fr;gap:6px;height:190px}
 .bdTruc{display:flex;flex-direction:column;justify-content:space-between;height:166px;margin-top:-8px;font-size:12px;color:var(--muted);text-align:right}
-.bdCot{display:grid;grid-template-columns:repeat(14,1fr);height:158px;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--vien)}
+.bdCot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:158px;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--vien)}
 .bdCot>div{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:158px}
 .bdCot i{width:34%;max-width:14px;border-radius:4px 4px 0 0;background:var(--vach)}.bdCot .ph{background:var(--cam)}
 .bdCot em{position:absolute;top:100%;margin-top:5px;font-style:normal;font-size:12px;color:var(--muted)}

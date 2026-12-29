@@ -26,6 +26,7 @@
 | 29/12/2026 | Mã số và số điện thoại không được trùng giữa hai hồ sơ | Một người từng có nhiều hồ sơ |
 | 29/12/2026 | Lưu trữ phiếu theo quý ngay trong Sheet; hồ sơ người dùng giữ nguyên. Sao lưu Excel mỗi tuần, giữ 26 bản | Dữ liệu gọn và có đường lùi |
 | 29/12/2026 | Còn dưới 60 email trong ngày thì bỏ bớt email báo quản lý, ưu tiên người mượn | Giữ hạn mức email |
+| 29/12/2026 | Tổng quan mặc định là số thực tế; số theo tuần, tháng nằm ở tab riêng, tuần tính từ thứ Hai | Dễ theo dõi việc đang có, vẫn xem lại được |
 
 ## Chờ chốt
 - Nội quy ghi "không để sinh viên ở lại một mình", nhưng sinh viên đang tự đăng ký Studio được. Có cần giảng viên phụ trách đi cùng hay không?
