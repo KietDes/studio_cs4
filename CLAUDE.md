@@ -64,6 +64,7 @@ studio_cs4/
 - Mã số, số điện thoại mỗi người là duy nhất (`luuHoSo_`, `nguoiCho_`); trùng thì gộp bằng `gopHoSo_`.
 - Báo cáo, lịch sử đọc cả trang quý: dùng `phieuCaLuuTru_`, không đọc thẳng `phieu`.
 - Nhóm thiết bị chọn từ `dsNhom` trong Cấu hình. Từ gần nghĩa khi tìm: `GAN_NGHIA` trong `he-thong.js`.
+- Trong Zalo, Facebook không hiện nút Google (`TRONG_APP`): Google chặn, trang trắng. Đừng thêm lại.
 - Đừng dùng dịch vụ Google cần quyền mới (vd. `Session.getEffectiveUser`): trigger và Web App ngừng chạy tới khi được cấp quyền lại.
 
 ## Chạy thử
