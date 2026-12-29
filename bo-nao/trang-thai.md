@@ -4,7 +4,7 @@
 
 Quay về bản cũ: về hệ thống cũ thì Web App chọn phiên bản 6, GitHub dùng commit `1c72a4e`. Chỉ lùi một bước thì phiên bản 11 và commit `04c95f9`.
 
-Góp ý lần 2 đã sửa xong (xem nhật ký 29/12/2026). Còn chờ: ảnh 3 thiết bị, 4 tệp dữ liệu DMS (đều phải tải về, cần người phụ trách cho phép).
+Góp ý lần 2 đã sửa xong (xem nhật ký 29/12/2026). Còn chờ: ảnh 2 thiết bị (M0014 sạc flash, M0016 chân boom, nên tự chụp), 4 tệp dữ liệu DMS (đều phải tải về, cần người phụ trách cho phép).
 
 ## Đã có
 - `/` giới thiệu, hướng dẫn, nội quy, tìm kiếm.

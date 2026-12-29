@@ -924,10 +924,14 @@ Bản sao lưu hằng tuần, giữ khoảng nửa năm, và bảng lưu trữ c
 Góp ý bạn gửi và câu hỏi gửi cho trợ lý. = Feedback you send and questions to the assistant.
 Trên máy của bạn: một bản sao dữ liệu của chính bạn để mở trang nhanh hơn. Bấm Đăng xuất là bản sao này bị xóa. = On your device: a copy of your own data so the page opens faster. Signing out deletes it.
 Dùng để làm gì = What we use it for
-Xếp lịch, duyệt, giao và nhận lại thiết bị, phòng; gửi email nhắc hẹn; xử lý hư hỏng, mất mát và làm báo cáo của Khoa. = Scheduling, approving, handing over and taking back equipment and the room; reminder emails; handling damage and loss; Faculty reports.
+Xếp lịch, duyệt và nhận lại thiết bị, phòng; gửi email nhắc hẹn; xử lý hư hỏng, mất mát và làm báo cáo của Khoa. = Scheduling, approving and taking back equipment and the room; reminder emails; handling damage and loss; Faculty reports.
 Ai xem được = Who can see it
 Câu hỏi cho trợ lý có thể được chuyển tới dịch vụ AI Claude của Anthropic để soạn câu trả lời. Hệ thống không gửi kèm tên, mã số hay email của bạn; bạn cũng đừng ghi thông tin riêng vào câu hỏi. = Questions to the assistant may be sent to Anthropic's Claude AI to write an answer. We do not include your name, ID or email; please keep private details out of your question.
 Xem, sửa hoặc xóa = See, change or delete
+Nguồn ảnh = Photo credits
+Ảnh máy Panasonic GH6: = Panasonic GH6 photo:
+, giấy phép = , licence
+, đã tách nền và chỉnh màu. = , background removed and colours adjusted.
 Hủy được trước giờ nhận máy. = Can be cancelled before pick-up.
 Ghi nhớ đăng nhập trên máy này = Keep me signed in on this device
 (30 ngày, chỉ dùng trên máy riêng) = (30 days, private devices only)
