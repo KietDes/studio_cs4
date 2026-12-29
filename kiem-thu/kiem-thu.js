@@ -8,6 +8,18 @@ window.chayThu = async () => {
   const H = 36e5, d = new Date(); d.setDate(d.getDate() + 1); if (!d.getDay()) d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); const n = +d;
   let k = await g('dangNhap', { idToken: 'sv1@thu.test' }); ck('SV đăng nhập', k.ok, k); const sv = k.phien; ck('có 92 loại thiết bị', k.duLieu.thietBi.length === 92, k.duLieu.thietBi.length);
   k = await g('san'); ck('nạp sẵn trước khi đăng nhập, không lộ dữ liệu', k.ok && Object.keys(k).filter(x => x !== 'ok').length === 0, k);
+  {   // đăng nhập lần đầu không đọc lại cả bảng; người cũ không phải chờ ghi Sheet
+    const doc = window.docBang_; let lan = 0; window.docBang_ = x => { if (x === 'nguoiDung') lan++; return doc(x); };
+    try {
+      await g('san'); lan = 0; const a = await g('dangNhap', { idToken: 'lanDau@thu.test' }); ck('lần đầu chỉ đọc bảng người dùng 1 lần', a.ok && lan === 1, [lan, a.loi]);
+      lan = 0; const b = await g('dangNhap', { idToken: 'landau@thu.test' }); ck('vào lại không đọc, không ghi Sheet', b.ok && lan === 0, [lan, b.loi]);
+      ck('dữ liệu nhớ khớp với Sheet', JSON.stringify(window.docNhanh_('nguoiDung')) === JSON.stringify(doc('nguoiDung')), [window.docNhanh_('nguoiDung').at(-1), doc('nguoiDung').at(-1)]);
+      const d = doc('nguoiDung').find(x => x.email === 'landau@thu.test'); d.vao = new Date(Date.now() - 2 * 864e5); window.luuDong_('nguoiDung', d); window.xaNho_();
+      const c = await g('dangNhap', { idToken: 'landau@thu.test' }); ck('giờ vào ghi ở nền', c.ok && c.sau === true && Date.now() - doc('nguoiDung').find(x => x.email === 'landau@thu.test').vao > 864e5, c.sau);
+      await g('xuLySau', {}, c.phien); ck('ghi nền xong', Date.now() - doc('nguoiDung').find(x => x.email === 'landau@thu.test').vao < 6e4);
+      const h = await g('luuHoSo', { hoTen: 'Lần Đầu Thử', maSo: '', loai: 'Nhân viên', sdt: '0900000977', donVi: 'Khoa Công nghệ Thông tin' }, c.phien); ck('lưu hồ sơ xong thấy ngay', h.ok && h.duLieu.toi.duHoSo && JSON.stringify(window.docNhanh_('nguoiDung')) === JSON.stringify(doc('nguoiDung')), h.loi);
+    } finally { window.docBang_ = doc; }
+  }
   k = await g('dangNhap', { idToken: 'nguoimoi@thu.test' }); ck('người mới chưa có hồ sơ', k.ok && !k.duLieu.toi.duHoSo, k); const moi = k.phien;
   k = await g('dangNhapQL', { ten: 'admin', matKhau: 'sai' }); ck('sai mật khẩu bị chặn', k.loi, k);
   k = await g('dangNhapQL', { ten: 'admin', matKhau: 'admin' }); ck('admin/admin vào được, buộc đổi', k.ok && k.duLieu.toi.phaiDoi && !k.duLieu.thietBi, k); const adCu = k.phien;

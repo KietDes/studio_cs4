@@ -132,17 +132,40 @@ function docTrang_(k, sh) {
 /* Bộ nhớ đệm: 100 người mở trang cùng lúc thì chỉ người đầu đọc Sheet, những người sau đọc bản đã nhớ.
  * Mỗi bảng có một số phiên bản; ghi xong thì đổi số → bản cũ tự bị bỏ. Thao tác ghi luôn đọc lại Sheet (docBang_), không dùng bản nhớ.
  * Sửa tay trên Sheet: onEdit đổi số phiên bản (xoaNhoTheoTrang_). Hàm tự động (biểu mẫu, email) ghi xong gọi doiPhienBan_. */
-var HT_NHO = 1800, _ban = {}, _nho = {};
+var HT_NHO = 1800, _ban = {}, _nho = {}, _pb = null, _o = {};
+var HT_NAP = ['cauHinh', 'nguoiDung', 'phieu', 'thietBi', 'phong', 'daDoc', 'hoiDap', 'noiDung'];
+/** Đầu mỗi yêu cầu: lấy cả nhóm bảng hay dùng trong 2 lượt hỏi bộ nhớ, thay cho 3 lượt mỗi bảng. Thiếu gì thì nho_ tự lấy như thường. */
+function napNho_() {
+  _pb = null; _o = {};
+  var c = CacheService.getScriptCache(), v = c.getAll(HT_NAP.map(function (k) { return 'pb:' + k; })), khoa = [];
+  _pb = {};
+  HT_NAP.forEach(function (k) { var p = v['pb:' + k]; if (p) { _pb[k] = p; khoa.push('nho:' + k + ':' + p + '#n', 'nho:' + k + ':' + p + '#0'); } });
+  if (khoa.length) _o = c.getAll(khoa);
+}
+var KHO_NHO = {   // như ScriptCache, nhưng hỏi phần đã lấy sẵn trước
+  get: function (k) { return _o[k] != null ? _o[k] : CacheService.getScriptCache().get(k); },
+  getAll: function (ds) {
+    var kq = {}, thieu = ds.filter(function (k) { if (_o[k] == null) return true; kq[k] = _o[k]; });
+    return thieu.length ? Object.assign(kq, CacheService.getScriptCache().getAll(thieu)) : kq;
+  }
+};
+/** Gọi trong voiKhoa_, sau khi ghi: ds là cả bảng đã đúng như trên Sheet → nhớ luôn, khỏi đọc lại. */
+function nhoLuon_(k, ds) {
+  SpreadsheetApp.flush(); doiPhienBan_(k); _nho[k] = ds; delete _ban[k];
+  ghiCacheLon_(CacheService.getScriptCache(), 'nho:' + k + ':' + phienBan_(k), JSON.stringify(ds), HT_NHO);
+}
 function phienBan_(k) {
+  if (_pb && _pb[k]) return _pb[k];
   var c = CacheService.getScriptCache(), v = c.get('pb:' + k);
   if (!v) { v = Utilities.getUuid().slice(0, 8); c.put('pb:' + k, v, 21600); }
+  if (_pb) _pb[k] = v;
   return v;
 }
-function doiPhienBan_(k) { delete _nho[k]; CacheService.getScriptCache().put('pb:' + k, Utilities.getUuid().slice(0, 8), 21600); }
+function doiPhienBan_(k) { var v = Utilities.getUuid().slice(0, 8); delete _nho[k]; if (_pb) _pb[k] = v; CacheService.getScriptCache().put('pb:' + k, v, 21600); }
 function xaNho_() { var ds = Object.keys(_ban); if (!ds.length) return; SpreadsheetApp.flush(); ds.forEach(doiPhienBan_); _ban = {}; }
 function nho_(k, doc, hoi) {   // doc: hàm đọc thật; hoi: khôi phục từ JSON
   if (_nho[k]) return _nho[k];
-  var c = CacheService.getScriptCache(), khoa = 'nho:' + k + ':' + phienBan_(k), s = docCacheLon_(c, khoa), v;
+  var c = CacheService.getScriptCache(), khoa = 'nho:' + k + ':' + phienBan_(k), s = docCacheLon_(KHO_NHO, khoa), v;
   if (s) v = hoi ? hoi(JSON.parse(s)) : JSON.parse(s);
   else { v = doc(); ghiCacheLon_(c, khoa, JSON.stringify(v), HT_NHO); }
   return (_nho[k] = v);
@@ -303,19 +326,32 @@ function luuTaiKhoan_(u, y) {
 function dangNhap_(y) {
   var cfg = cfgHT_();
   if (!cfg.clientId) loi_('Hệ thống chưa cài Google Client ID.');
+  var t0 = Date.now();
   var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(y.idToken || '')), { muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) loi_('Google không xác nhận được đăng nhập. Vui lòng thử lại.');
   var t = JSON.parse(res.getContentText());
   if (t.aud !== cfg.clientId || String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) loi_('Phiên đăng nhập Google không hợp lệ.');
   var email = String(t.email).toLowerCase(), mien = String(cfg.tenMien).toLowerCase().split(/[,;\s]+/).filter(String);
   if (mien.length && mien.indexOf(email.split('@')[1]) < 0) loi_('Vui lòng dùng email ' + mien.join(', ') + '.');
-  var cu = nguoiDung_(email);
-  if (!cu || !cu.vao || Date.now() - cu.vao.getTime() > 864e5) voiKhoa_(function () {   // ghi lần vào tối đa 1 lần mỗi ngày, đỡ khóa Sheet khi đông người
-    var u = docBang_('nguoiDung').filter(function (x) { return x.email.toLowerCase() === email; })[0];
-    if (u) { u.vao = new Date(); luuDong_('nguoiDung', u); }
-    else themDong_('nguoiDung', [{ email: email, hoTen: chu_(t.name, 80), loai: 'Sinh viên', tao: new Date(), vao: new Date() }]);
+  var cu = nguoiDung_(email), t1 = Date.now();
+  if (cu) { if (!cu.vao || Date.now() - cu.vao.getTime() > 864e5) lamSau_('vao', email); }   // ghi giờ vào: tối đa 1 lần mỗi ngày, làm ở nền để không ai phải chờ
+  else voiKhoa_(function () {
+    var ds = docBang_('nguoiDung'), u;
+    if (ds.some(function (x) { return x.email === email; })) return nhoLuon_('nguoiDung', ds);
+    u = dongTrong_('nguoiDung'); u.email = email; u.hoTen = chu_(t.name, 80); u.loai = HT_LOAI[0]; u.tao = u.vao = new Date();
+    themDong_('nguoiDung', [u]); u._dong = bang_('nguoiDung').getLastRow(); ds.push(u);
+    nhoLuon_('nguoiDung', ds);
   });
-  return { phien: taoPhien_(['gg', email]), duLieu: duLieu_(nguoiDung_(email)) };
+  var t2 = Date.now(), kq = { phien: taoPhien_(['gg', email]), duLieu: duLieu_(nguoiDung_(email)) };
+  console.log('Đăng nhập (ms): hỏi Google ' + (t1 - t0) + ', ghi người mới ' + (cu ? 0 : t2 - t1) + ', gom dữ liệu ' + (Date.now() - t2));
+  return kq;
+}
+function dongTrong_(k) { var o = { _dong: 0 }; HT_BANG[k].cot.forEach(function (c) { o[c[0]] = c[2] === 'd' ? null : c[2] === 'n' ? 0 : ''; }); return o; }
+function ghiVao_(email) {
+  voiKhoa_(function () {
+    var ds = docBang_('nguoiDung'), u = ds.filter(function (x) { return x.email === email; })[0];
+    if (u) { u.vao = new Date(); luuDong_('nguoiDung', u); nhoLuon_('nguoiDung', ds); }
+  });
 }
 
 function nguoiDung_(email) {
@@ -381,6 +417,7 @@ function doPost(e) {
   var kq, c = CacheService.getScriptCache();
   _hang = [];
   try {
+    napNho_();
     if (!_ch) _ch = nho_('cauHinh', banDoCauHinh_);
     var y = JSON.parse(e.postData.contents);
     if (y.viec === 'dangNhap') kq = dangNhap_(y);
@@ -420,7 +457,7 @@ function doPost(e) {
  * Trong lúc trả lời trang web, thongBao_ và lamSau_ chỉ bỏ việc vào _hang. catHang_ cất vào Script Properties rồi trả lời ngay;
  * trang gọi tiếp viec 'xuLySau' ở nền. Trang bị tắt giữa chừng thì lần tải kế tiếp của bất kỳ ai sẽ làm nốt (kq.sau = true).
  * Chạy ngoài doPost (trình kích hoạt, trình chỉnh sửa) thì _hang = null và mọi việc làm ngay như trước. */
-var _hang = null, HT_SAU = { nhac: function () { henNhac_(); }, lich: function (ma) { dongBoLich_([ma]); }, hen: function () { henLanChayTiep_(); }, thu: function (t) { return guiThu_(t[0], t[1], t[2], t[3]); } };
+var _hang = null, HT_SAU = { vao: function (email) { ghiVao_(email); }, nhac: function () { henNhac_(); }, lich: function (ma) { dongBoLich_([ma]); }, hen: function () { henLanChayTiep_(); }, thu: function (t) { return guiThu_(t[0], t[1], t[2], t[3]); } };
 function lamSau_(loai, gt) {
   if (_hang) { if (!_hang.some(function (x) { return x[0] === loai && loai !== 'thu' && x[1] === gt; })) _hang.push([loai, gt]); }
   else HT_SAU[loai](gt);
@@ -580,7 +617,7 @@ function luuHoSo_(u, y) {
     d.hoTen = chuanHoaTen_(hoTen); d.maSo = maSo; d.sdt = sdt;
     d.lop = lop; d.donVi = donVi;
     d.loai = loai;
-    luuDong_('nguoiDung', d);
+    luuDong_('nguoiDung', d); nhoLuon_('nguoiDung', ds);
   });
 }
 function cheEmail_(e) { var p = String(e).split('@'); return p[0].slice(0, 2) + '***' + p[0].slice(-1) + '@' + p[1]; }

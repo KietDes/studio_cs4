@@ -65,6 +65,7 @@ studio_cs4/
 - Báo cáo, lịch sử đọc cả trang quý: dùng `phieuCaLuuTru_`, không đọc thẳng `phieu`.
 - Nhóm thiết bị chọn từ `dsNhom` trong Cấu hình. Từ gần nghĩa khi tìm: `GAN_NGHIA` trong `he-thong.js`.
 - Trong Zalo, Facebook không hiện nút Google (`TRONG_APP`): Google chặn, trang trắng. Đừng thêm lại.
+- Ghi bảng `nguoiDung` trong `voiKhoa_` xong gọi `nhoLuon_(k, ds)` với cả bảng đúng như Sheet, để khỏi đọc lại. Bảng thêm vào `duLieu_` thì thêm vào `HT_NAP`.
 - Đừng dùng dịch vụ Google cần quyền mới (vd. `Session.getEffectiveUser`): trigger và Web App ngừng chạy tới khi được cấp quyền lại.
 
 ## Chạy thử

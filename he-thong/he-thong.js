@@ -4,6 +4,7 @@
 const CH = window.CAU_HINH, app = document.getElementById('app'), hop = document.getElementById('hop'), bao = document.getElementById('bao');
 const ADMIN = document.documentElement.dataset.trang === 'admin';
 const GIO = 36e5, NGAY = 864e5;
+{ const den = new URLSearchParams(location.search).get('den'); if (/^[\w\/-]+$/.test(den || '')) history.replaceState(null, '', location.pathname + '#' + den); }   // từ Zalo sang Safari vẫn vào đúng mục đang xem
 let phien = null, D = null;                          // phiên đăng nhập, dữ liệu mới nhất từ máy chủ
 const gio = {}; let khoang = null, nhomChon = '';     // giỏ mượn, giờ nhận và hạn trả, nhóm đang lọc
 let tuan = dauTuan(new Date()), lich = null, lichTu = 0, lichDen = 0, ngayXem = 0, chonPhong = null;
@@ -60,7 +61,7 @@ const nhinPhim = new IntersectionObserver(ds => { if (ds.at(-1).isIntersecting) 
 const veNutPhim = () => { nutPhim.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${phimDung ? 'M8 5v14l11-7z' : 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'}"/></svg>`; nutPhim.setAttribute('aria-label', phimDung ? 'Chạy hoạt cảnh' : 'Tạm dừng hoạt cảnh'); };
 function ganPhim() {
   const o = document.querySelector('.canh3d');
-  if (!o || !phimSan || navigator.connection?.saveData) return;
+  if (!o || !phimSan || document.querySelector('.moNgoai, #choGoogle:not([data-xong])') || navigator.connection?.saveData) return;
   if (!phim) {
     phim = document.createElement('video');
     Object.assign(phim, { muted: true, loop: true, playsInline: true, src: '../assets/canh-3d.mp4', oncanplay: () => phim.classList.add('hien') });
@@ -164,7 +165,7 @@ function veNhe() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lucD > 45000) lamMoi(); });
 setInterval(() => { if (!document.hidden && Date.now() - lucD > 120000) lamMoi(); }, 30000);
-let choVe = false; const dangLam = new Set(); window.DANG_BAN = () => dangLam.size || Object.keys(gio).length;   // choVe: đang mở hộp thoại khác thì đóng hộp mới vẽ lại trang
+let choVe = false; const dangLam = new Set(); window.DANG_BAN = () => dangLam.size || document.querySelector('#choGoogle:not([hidden]), [aria-busy=true]') || Object.keys(gio).length;   // choVe: đang mở hộp thoại khác thì đóng hộp mới vẽ lại trang
 hop.addEventListener('close', () => { if (choVe && D) { choVe = false; const y = scrollY; ve(); scrollTo(0, y); } });
 /** Làm một việc từ nút bấm: khóa nút, gọi, báo kết quả, vẽ lại. */
 async function lam(nut, viec, duLieu, xong) {
@@ -741,7 +742,8 @@ function veHoSo() {
   app.innerHTML = `<div class="vao" style="padding-top:8vh"><h1>Bổ sung hồ sơ</h1><p>Chỉ cần ghi một lần. Thông tin này dùng để đối chiếu khi giao thiết bị và phòng.</p><form id="formHoSo">${oHoSo(D.toi)}<button class="nut">Lưu và tiếp tục</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
 }
 /** Máy chủ nạp sẵn dữ liệu chung trong lúc người dùng còn đang chọn tài khoản, đăng nhập xong đỡ chờ. */
-const danhThuc = () => { if (!window.THU) fetch(CH.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"viec":"san"}' }).catch(() => {}); };
+let lucDanhThuc = 0;
+const danhThuc = () => { if (window.THU || Date.now() - lucDanhThuc < 20000) return; lucDanhThuc = Date.now(); fetch(CH.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"viec":"san"}' }).catch(() => {}); };
 function veVao() { veVao_(); ganPhim(); }
 function veVao_() {
   const logo = '<img class="logo" src="../assets/logo-phim-truong.png" alt="Phim trường Lạc Hồng">';
@@ -772,7 +774,7 @@ const doiMk = (f, n) => f.moi !== f.lai ? (hop.open ? hop.querySelector('.loiO')
 const TRONG_APP = () => {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua);
   if (!/Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(ua) && !(ios && !/Safari\//.test(ua) && !navigator.standalone)) return '';
-  const l = location.origin + location.pathname, khong = l.replace(/^https?:\/\//, ''), ten = ios ? 'Safari' : 'Chrome';
+  const con = /^#[\w\/-]+$/.test(location.hash) ? '?den=' + location.hash.slice(1) : '', l = location.origin + location.pathname + con, khong = l.replace(/^https?:\/\//, ''), ten = ios ? 'Safari' : 'Chrome';
   return `<div class="canh moNgoai"><b>Mở bằng ${ten} để đăng nhập</b><p>Google không cho đăng nhập bên trong Zalo, Facebook.</p>
     <a class="nut to" id="moNgoai" href="${ios ? 'x-safari-https://' + khong : `intent://${khong}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(l)};end`}">Mở bằng ${ten}</a>
     <div id="cachKhac"><p><b>Bấm mà không mở?</b></p><ol><li>Bấm dấu ··· ở góc trên bên phải.</li><li>Chọn mở bằng trình duyệt.</li></ol><button class="nut phu" type="button" data-chep="${e(l)}" data-viec="daChep">Chép link</button></div></div>`;
@@ -780,9 +782,12 @@ const TRONG_APP = () => {
 function nutGoogle() {
   if (!document.getElementById('nutGoogle')) return;
   const dung = () => {
-    google.accounts.id.initialize({ client_id: CH.clientId, callback: r => vaoBang(r.credential) });
-    const o = document.getElementById('nutGoogle');
-    if (o) google.accounts.id.renderButton(o, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'vi', width: 280, click_listener: () => { danhThuc(); document.getElementById('choGoogle').hidden = false; } });
+    const o = document.getElementById('nutGoogle'), cho = document.getElementById('choGoogle');
+    if (!o) return;
+    google.accounts.id.initialize({ client_id: CH.clientId, callback: r => { if (!phien) vaoBang(r.credential); }, use_fedcm_for_prompt: true, itp_support: true, context: 'signin' });
+    google.accounts.id.renderButton(o, { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'vi', width: 280, click_listener: () => { danhThuc(); cho.hidden = false; } });
+    google.accounts.id.prompt();   // máy đã có tài khoản Google: hiện sẵn tên, chạm một lần là vào, khỏi mở cửa sổ riêng
+    cho.dataset.xong = ''; ganPhim();   // nút đã sẵn sàng mới tải hoạt cảnh, mạng yếu không phải tranh nhau
   };
   if (window.google?.accounts) return dung();
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = dung;
