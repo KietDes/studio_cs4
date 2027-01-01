@@ -173,7 +173,7 @@ summary{cursor:pointer}
 .luat.vang{background:var(--vang-n);color:var(--vang2)}.luat.xanh{background:var(--xanh-n);color:var(--xanh2)}.luat.do{background:var(--do-n);color:var(--do2)}
 
 /* ---------- lịch Studio ---------- */
-.lichTuan{display:none}
+.lichTuan{display:none}[data-trang=admin] .lichTuan{display:block}
 .daiNgay{display:flex;gap:8px;margin:-2px -16px 14px;padding:2px 16px;overflow-x:auto;scrollbar-width:none}
 .daiNgay button{flex:0 0 52px;display:grid;justify-items:center;gap:1px;padding:8px 0 7px;border:1px solid var(--line);border-radius:14px;background:var(--paper);cursor:pointer}
 .daiNgay span{font-size:13px;color:var(--muted)}.daiNgay b{font-size:19px;line-height:1.2}

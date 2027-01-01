@@ -557,6 +557,9 @@ function khiDangKyMuon(e) {
 
 /* ---------------- CHẠY MỖI 10 PHÚT ---------------- */
 
+/** Số lần đã gửi lỗi của một dòng: 0 là chưa lỗi. Dòng cũ ghi "Lỗi: …" tính là 1 lần. */
+function lanLoiMail_(r) { var m = String(r[C.ttMail]).match(/^Lỗi(?: lần (\d+))?:/); return m ? Number(m[1] || 1) : 0; }
+
 function guiEmailMuonDinhKy() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { henLanChayTiep_(); return; }   // đang đông: hẹn lại, không bỏ việc
@@ -578,13 +581,17 @@ function guiEmailMuonDinhKy() {
       if (khongGiuCho_(r[C.tinhTrang])) return;
 
       // 1) Gửi 3 mail xác nhận mượn phòng
-      if (r[C.ttMail] === 'Chờ gửi' && r[C.tg] instanceof Date && now - r[C.tg] >= treMs) {
-        var loi = [];
-        try { guiEmailMuon_(r, String(r[C.email]), false, m, cfg); } catch (err) { loi.push('Người mượn: ' + err.message); }
+      // Gửi lỗi (hết hạn mức, mạng) thì 15 phút sau gửi lại cho đúng những người chưa nhận, tối đa 3 lần
+      var lanLoi = lanLoiMail_(r), thuLai = lanLoi && lanLoi < 3 && r[C.tgMail] instanceof Date && now - r[C.tgMail] >= 15 * 60000;
+      if (r[C.ttMail] === 'Chờ gửi' && r[C.tg] instanceof Date && now - r[C.tg] >= treMs || thuLai) {
+        var loi = [], cu = thuLai ? String(r[C.ttMail]) : '', can = function (nhan) { return !thuLai || cu.indexOf(nhan + ': ') >= 0; };
+        if (can('Người mượn')) try { guiEmailMuon_(r, String(r[C.email]), false, m, cfg); } catch (err) { loi.push('Người mượn: ' + err.message); }
         quanLy.forEach(function (q) {
-          try { guiEmailMuon_(r, q, true, m, cfg); } catch (err) { loi.push(q + ': ' + err.message); }
+          if (can(q)) try { guiEmailMuon_(r, q, true, m, cfg); } catch (err) { loi.push(q + ': ' + err.message); }
         });
-        sh.getRange(dong, C.ttMail + 1).setValue(loi.length ? 'Lỗi: ' + loi.join('; ') : 'Đã gửi');
+        // Hết 3 lần mà người mượn đã nhận được thì coi như xong, để lượt này vẫn có khảo sát
+        if (loi.length && lanLoi + 1 >= 3 && !loi.some(function (x) { return x.indexOf('Người mượn: ') === 0; })) loi = [];
+        sh.getRange(dong, C.ttMail + 1).setValue(loi.length ? 'Lỗi lần ' + (lanLoi + 1) + ': ' + loi.join('; ') : 'Đã gửi');
         sh.getRange(dong, C.tgMail + 1).setValue(new Date());
         if (!loi.length && (r[C.tinhTrang] === TT.CHO || r[C.tinhTrang] === '' || r[C.tinhTrang] === 'Đã đăng ký')) {
           sh.getRange(dong, C.tinhTrang + 1).setValue(TT.DA_GUI);
@@ -1187,6 +1194,7 @@ function henLanChayTiep_() {
     if (khongGiuCho_(r[C.tinhTrang]) || r[C.tinhTrang] === TT.XONG) return;
     var luc = null;
     if (r[C.ttMail] === 'Chờ gửi' && r[C.tg] instanceof Date) luc = r[C.tg].getTime() + treMs;
+    else if (lanLoiMail_(r) && lanLoiMail_(r) < 3 && r[C.tgMail] instanceof Date) luc = r[C.tgMail].getTime() + 15 * 60000;
     else if (coKs && r[C.ttMail] === 'Đã gửi' && !r[C.ks] && r[C.tinhTrang] === TT.DA_GUI && r[C.tra] instanceof Date) luc = r[C.tra].getTime() + treKsMs;
     if (luc !== null && (sapToi === null || luc < sapToi)) sapToi = luc;
   });

@@ -6,6 +6,8 @@ Quay về bản cũ: về hệ thống cũ thì Web App chọn phiên bản 6, G
 
 Góp ý lần 2 đã sửa xong (xem nhật ký 29/12/2026). Còn chờ: ảnh 2 thiết bị (M0014 sạc flash, M0016 chân boom, nên tự chụp), 4 tệp dữ liệu DMS (đều phải tải về, cần người phụ trách cho phép).
 
+Rà soát 01/01/2027: 34 điểm, đã sửa phần lớn (xem [ra-soat-2027-01-01.md](ra-soat-2027-01-01.md) và nhật ký 01/01/2027). Còn chờ: dọn dữ liệu thử trong Sheet, gộp thẻ thiết bị trùng tên.
+
 ## Đã có
 - `/` giới thiệu, hướng dẫn, nội quy, tìm kiếm.
 - `/muon`: mượn thiết bị, mượn Studio theo lịch, lượt của tôi, gia hạn, báo sự cố, xác nhận đã đọc nội quy.

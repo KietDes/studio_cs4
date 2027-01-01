@@ -19,12 +19,14 @@ function caiDatTuDau() {
  * Phiếu cũ hơn quý liền trước thì rời trang chính, để trang chính luôn gọn và chạy nhanh. Lịch sử, báo cáo tự đọc cả hai nơi. Hồ sơ người dùng không đổi. */
 function quy_(d) { var x = Utilities.formatDate(d, HT_TZ, 'yyyy-MM').split('-'); return Number(x[0]) * 4 + Math.floor((Number(x[1]) - 1) / 3); }   // số thứ tự quý
 function tenQuy_(q, loai) { return 'Quý ' + (q % 4 + 1) + '-' + Math.floor(q / 4) + ' · ' + loai; }
-function trangQuy_(q, loai, tieuDe) {
+function trangQuy_(q, loai, tieuDe, kieu) {
   var ss = SpreadsheetApp.getActive(), ten = tenQuy_(q, loai), sh = ss.getSheetByName(ten);
   if (sh) return sh;
   sh = ss.insertSheet(ten, ss.getSheets().length);
   sh.getRange(1, 1, 1, tieuDe.length).setValues([tieuDe]).setFontWeight('bold').setBackground('#13233F').setFontColor('#FFFFFF').setWrap(true);
   sh.setFrozenRows(1);
+  // Cột chữ đặt dạng văn bản trước khi chép, nếu không số điện thoại, mã số mất số 0 đầu
+  kieu.forEach(function (k, i) { if (k !== 'x') sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat(k === 'd' ? 'dd/MM/yyyy HH:mm' : k === 'n' ? '0' : '@'); });
   return sh;
 }
 function themHang_(sh, ds) {
@@ -35,28 +37,29 @@ function themHang_(sh, ds) {
 }
 function maDaCo_(sh) { var o = {}, n = sh.getLastRow() - 1; if (n > 0) sh.getRange(2, 1, n, 1).getValues().forEach(function (r) { o[r[0]] = 1; }); return o; }
 var LT_PHONG = [['ma', 'Mã lượt'], ['hoTen', 'Họ và tên'], ['maSo', 'Mã SV/NV'], ['email', 'Email'], ['donVi', 'Đơn vị'], ['sdt', 'Số điện thoại'], ['muon', 'Nhận phòng', 'd'], ['tra', 'Trả phòng', 'd'], ['lyDo', 'Nội dung'], ['trangThai', 'Trạng thái'],
-  ['lucTra', 'Lúc nhận lại', 'd'], ['nguoiNhan', 'Người nhận lại'], ['tinhTrangTra', 'Tình trạng khi trả'], ['ghiChuTra', 'Ghi chú khi trả'], ['diem', 'Điểm khảo sát']];
+  ['lucTra', 'Lúc nhận lại', 'd'], ['nguoiNhan', 'Người nhận lại'], ['tinhTrangTra', 'Tình trạng khi trả'], ['ghiChuTra', 'Ghi chú khi trả'], ['diem', 'Điểm khảo sát', 'x']];
 
 function luuTruQuy() {
   var kq = voiKhoa_(function () {
-    var nay = quy_(new Date()), xong = [HT_TT.TRA, HT_TT.TUCHOI, HT_TT.HUY], theo = {}, them = 0, roi = [];
-    docBang_('phieu').forEach(function (p) {
+    var nay = quy_(new Date()), xong = [HT_TT.TRA, HT_TT.TUCHOI, HT_TT.HUY], theo = {}, them = 0, roi = [], tatCa = docBang_('phieu');
+    var soLon = tatCa.reduce(function (m, p) { return Math.max(m, Number((String(p.phieu).match(/(\d+)$/) || [])[1]) || 0); }, 0);   // phiếu số lớn nhất ở lại trang chính, để mã phiếu mới không bị dùng lại
+    tatCa.forEach(function (p) {
       var q = quy_(p.nhan || p.tao || new Date());
       if (q < nay && xong.indexOf(p.trangThai) >= 0) (theo[q] = theo[q] || []).push(p);
     });
     Object.keys(theo).forEach(function (q) {
-      var sh = trangQuy_(Number(q), 'Thiết bị', HT_BANG.phieu.cot.map(function (c) { return c[1]; })), co = maDaCo_(sh), moi = theo[q].filter(function (p) { return !co[p.id]; });
+      var sh = trangQuy_(Number(q), 'Thiết bị', HT_BANG.phieu.cot.map(function (c) { return c[1]; }), HT_BANG.phieu.cot.map(function (c) { return c[2]; })), co = maDaCo_(sh), moi = theo[q].filter(function (p) { return !co[p.id]; });
       themHang_(sh, moi.map(function (p) { return hangGhi_('phieu', p); })); them += moi.length;
       SpreadsheetApp.flush();
       co = maDaCo_(sh);
-      if (Number(q) < nay - 1) theo[q].forEach(function (p) { if (co[p.id]) roi.push(p._dong); });   // chỉ rời trang chính khi đọc lại thấy đã nằm ở trang quý
+      if (Number(q) < nay - 1) theo[q].forEach(function (p) { if (co[p.id] && Number((String(p.phieu).match(/(\d+)$/) || [])[1]) !== soLon) roi.push(p._dong); });   // chỉ rời trang chính khi đọc lại thấy đã nằm ở trang quý
     });
     roi.sort(function (a, b) { return b - a; }).forEach(function (d) { bang_('phieu').deleteRow(d); });   // từ dưới lên để số dòng không lệch
     if (roi.length) danhDau_('phieu');
     var ph = {}, soPhong = 0;
     docPhong_().forEach(function (p) { var q = quy_(new Date(p.muon)); if (q < nay) (ph[q] = ph[q] || []).push(p); });
     Object.keys(ph).forEach(function (q) {
-      var sh = trangQuy_(Number(q), 'Phòng', LT_PHONG.map(function (c) { return c[1]; })), co = maDaCo_(sh), moi = ph[q].filter(function (p) { return !co[p.ma]; });
+      var sh = trangQuy_(Number(q), 'Phòng', LT_PHONG.map(function (c) { return c[1]; }), LT_PHONG.map(function (c) { return c[2]; })), co = maDaCo_(sh), moi = ph[q].filter(function (p) { return !co[p.ma]; });
       themHang_(sh, moi.map(function (p) { return LT_PHONG.map(function (c) { var v = p[c[0]]; return c[2] === 'd' ? (v ? new Date(v) : '') : v; }); })); soPhong += moi.length;
     });
     return { phieu: them, phong: soPhong, roiTrangChinh: roi.length };

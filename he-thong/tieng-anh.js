@@ -9,6 +9,9 @@ mau: [
   [/^Cần duyệt vì: ?(.*)$/, 'Needs approval: $1'], [/^Cần quản lý duyệt vì (.+)\.$/, 'A manager must approve this: $1.'], [/^Bạn đang bị khóa mượn thiết bị: (.+)\. Liên hệ quản lý để mở lại\.$/, 'You are blocked from borrowing equipment: $1. Contact the manager to unblock.'], [/^Bạn đang bị khóa mượn thiết bị: (.+)\.$/, 'You are blocked from borrowing equipment: $1.'],
   [/^Có (\d+) phiếu quá hạn, vui lòng trả tại (.+)\.$/, '$1 overdue request(s). Please return the items to $2.'], [/^Nhận và trả tại (.+), (\S+) – (\S+)$/, 'Pick up and return at $1, $2 – $3'],
   [/^Zalo (.+) – (0[\d ]+)$/, 'Zalo $1 – $2'],
+  [/^Không đủ máy trong giờ bạn chọn, đã bớt khỏi phiếu: (.+)\.$/, 'Not enough units for the time you chose. Removed from your request: $1.'], [/^(.+) chỉ còn (\d+) trong giờ bạn chọn\.$/, '$1: only $2 left for the time you chose.'], [/^(.+) đã có người mượn trong giờ bạn chọn\. Hãy đổi giờ hoặc chọn máy khác\.$/, '$1 is already booked for the time you chose. Change the time or pick another item.'],
+  [/^Bạn đang có (\d+) phiếu chưa trả xong\. Trả máy hoặc hủy bớt phiếu rồi đăng ký tiếp\.$/, 'You have $1 open requests. Return the items or cancel one before making a new request.'], [/^Bạn đang có (\d+) lượt phòng sắp tới\. Dùng xong hoặc hủy bớt rồi đăng ký tiếp\.$/, 'You have $1 upcoming studio bookings. Finish or cancel one before booking again.'],
+  [/^(.+) rơi vào ngày nghỉ \((.+)\)\. Vui lòng chọn ngày khác\.$/, '$1 falls on a holiday ($2). Please choose another day.'], [/^Ngày (.+) là ngày nghỉ\. Vui lòng chọn ngày khác hoặc liên hệ quản lý\.$/, '$1 is a holiday. Please choose another day or contact the manager.'], [/^Số cái hỏng hoặc mất \(trong (\d+) cái\)$/, 'Units broken or lost (out of $1)'],
   [/^Chọn nhóm$/, 'Choose a group'], [/^Trống gần nhất: (.+)\.$/, 'Next free slot: $1.'], [/^mượn (.+)$/, 'borrowed $1'], [/^Zalo Thầy Kiệt (.+)$/, 'Zalo Mr. Kiệt $1'], [/^(.+): vui lòng ghi rõ hơn\.$/, '$1: please be more specific.'],
   [/^Mã số (\S+) đã có người dùng, email (\S+)\. Nếu là bạn, hãy đăng nhập bằng email đó\. Nếu không phải, liên hệ quản lý (.+)\.$/, 'ID $1 is already used by $2. If that is you, sign in with that email. If not, contact $3.'], [/^Số điện thoại (\S+) đã có người dùng, email (\S+)\. Nếu là bạn, hãy đăng nhập bằng email đó\. Nếu không phải, liên hệ quản lý (.+)\.$/, 'Phone number $1 is already used by $2. If that is you, sign in with that email. If not, contact $3.'],
   [/^Chưa lưu được: (.+)$/, 'Not saved: $1'], [/^Mã số hoặc số điện thoại này là của (.+), email (.+)\. Hãy chọn email đó\.$/, 'This ID or phone number belongs to $1, email $2. Choose that email.'],
@@ -236,6 +239,14 @@ Giao phòng = Hand over room
 Nhận lại phòng = Take back room
 Đang dùng, còn # phút = In use, # min left
 Đang dùng, còn # giờ = In use, # h left
+Đã quá giờ trả # phút = # min past return time
+Đã quá giờ trả # giờ = # h past return time
+Đã quá giờ trả # ngày = # days past return time
+Từng ngày, theo ngày duyệt = Day by day, by approval date
+Chưa chọn thiết bị nhận lại. = Choose the items being returned.
+Ghi rõ lỗi, hỏng hoặc mất gì vào ô Ghi chú. = Describe what is faulty, broken or lost in the Note box.
+Ghi rõ hư hỏng trong phòng vào ô Ghi chú. = Describe the damage in the Note box.
+Phim trường mở từ 7:00 đến 22:00. = The studio is open from 7:00 to 22:00.
 Đến giờ nhận phòng = Time to pick up the room
 Hủy lịch = Cancel booking
 Trống cả ngày = Free all day

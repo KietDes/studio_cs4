@@ -79,7 +79,8 @@ const tenNgay = d => { const n = Math.round((dauNgay(d) - dauNgay(Date.now())) /
 const tenGio = p => p2(Math.floor(p / 60)) + ':' + p2(p % 60);
 function oLuc(name, gt, { id = '', tu = 420, den = 1320, mo = null, so = 45 } = {}) {
   const ng = [], gi = [], ngay = gt ? dauNgay(gt) : 0, ph = gt ? Math.round((gt - ngay) / 6e4) : -1;
-  for (let i = 0; i < so; i++) { const d = +cong(dauNgay(Date.now()), i); if (!mo || mo.includes(THU[new Date(d).getDay()])) ng.push(d); }
+  const nghi = ADMIN ? [] : D?.cauHinh?.ngayNghi || [];   // quản lý lập phiếu hộ thì không chặn ngày nghỉ
+  for (let i = 0; i < so; i++) { const d = +cong(dauNgay(Date.now()), i); if ((!mo || mo.includes(THU[new Date(d).getDay()])) && !nghi.includes(ngF(d)) && !nghi.includes(ngDu(d))) ng.push(d); }
   if (ngay && !ng.includes(ngay)) ng.push(ngay);
   for (let p = tu; p <= den; p += 30) gi.push(p);
   if (ph >= 0 && !gi.includes(ph)) gi.push(ph);
@@ -95,7 +96,8 @@ function datLuc(id, ms) {
 const bang = (cot, dong) => `<div class="cuon"><table class="bang"><thead><tr>${cot.map(c => `<th${c[1] ? ' class="p"' : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${dong.map(d => `<tr>${d.map((o, i) => `<td${cot[i][1] ? ' class="p"' : ''} data-n="${e(cot[i][0])}">${o}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 let baoHen;
 let dangGoi = 0; const thanh = n => { dangGoi += n; document.documentElement.classList.toggle('dangTai', dangGoi > 0); };
-function thongBao(s, loi) { bao.textContent = s; bao.className = 'hien' + (loi ? ' loi' : ''); clearTimeout(baoHen); baoHen = setTimeout(() => bao.className = '', loi ? 6000 : 3500); }
+function thongBao(s, loi) { const noi = hop.open ? hop : document.body; if (bao.parentNode !== noi) noi.append(bao);   // hộp thoại đang mở nằm ở lớp trên cùng: đưa thông báo vào trong mới thấy
+  bao.textContent = s; bao.className = 'hien' + (loi ? ' loi' : ''); clearTimeout(baoHen); baoHen = setTimeout(() => bao.className = '', loi ? 6000 : 3500); }
 
 /* ---------- gọi máy chủ ---------- */
 const maNgauNhien = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
@@ -124,7 +126,7 @@ async function goi_(viec, duLieu) {
   }
   if (phien !== phienGui) throw new Error('Tài khoản vừa thay đổi. Hãy tải lại trang.');   // đã đăng xuất hoặc đổi người trong lúc chờ: bỏ dữ liệu cũ
   if (!kq.ban) maCu.delete(khoaYc);
-  if (kq.hetPhien) { dangXuat(); throw new Error(kq.loi); }
+  if (kq.hetPhien) { dangXuat(); thongBao('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', true); throw new Error(kq.loi); }
   if (kq.phien) { phien = kq.phien; kho.set(phien); }
   if (kq.duLieu && (viec !== 'taiLai' || lucD <= lucGui)) nhanDuLieu(kq.duLieu);   // bản tải ở nền về trễ hơn một thao tác vừa xong thì bỏ
   if (kq.sau) lamNen();
@@ -145,8 +147,25 @@ addEventListener('storage', ev => { if (ev.key === KHOA_LUU && (ev.newValue || n
 let lucD = 0; const choGhi = new Map();   // việc đã hiện trên màn hình nhưng máy chủ chưa ghi xong
 function nhanDuLieu(d) {
   D = d; choGhi.forEach(f => f()); lucD = Date.now(); lich = d.lich ? d.lich.ds : null; lichTu = d.lich ? d.lich.tu : 0; lichDen = d.lich ? d.lich.den : 0;
-  if (d.thietBi) Object.keys(gio).forEach(m => { const t = d.thietBi.find(x => x.ma === m); gio[m] = Math.min(gio[m], t ? t.ranh : 0); if (!gio[m]) delete gio[m]; });
+  if (d.thietBi) { tinhRanh(document.getElementById('dsTb') ? khoang : null); catGio(); }
   if (!window.THU) try { d.toi.phaiDoi ? khoBan().removeItem(KHOA_BAN) : khoBan().setItem(KHOA_BAN, JSON.stringify({ cua: phien.slice(-16), d })); } catch {}
+}
+/** Số máy còn trong khoảng giờ kh (không ghi = lúc này). Máy người khác đặt cho ngày khác không tính. Giống demGiu_ ở máy chủ. */
+function tinhRanh(kh) {
+  const bay = Date.now(), a = kh ? kh.nhan : bay, b = kh ? kh.han : bay + 6e4;
+  if (!D?.coGiu) return;   // bản dữ liệu cũ còn giữ trên máy chưa có các khoảng giữ: dùng số máy chủ đã tính
+  (D?.thietBi || []).forEach(t => {
+    if (t.trangThai !== 'Sẵn sàng') return;
+    let giu = 0, ve = 0;
+    (t.giu || []).forEach(([nhan, han, so]) => { if (nhan < b && (han || Infinity) > a) { giu += so; if (han > bay && (!ve || han < ve)) ve = han; } });
+    t.ranh = Math.max(0, t.soLuong - (t.ngung || 0) - giu); t.ve = t.ranh ? 0 : ve;
+  });
+}
+/** Máy trong giỏ vừa hết (người khác mượn trước, hoặc đổi giờ): bớt khỏi giỏ và nói rõ, không lặng lẽ bỏ. */
+function catGio() {
+  const bo = [];
+  Object.keys(gio).forEach(m => { const t = D.thietBi.find(x => x.ma === m), con = t ? t.ranh : 0; if (con < gio[m]) { bo.push(t ? t.ten : m); gio[m] = con; } if (!gio[m]) delete gio[m]; });
+  if (bo.length) thongBao('Không đủ máy trong giờ bạn chọn, đã bớt khỏi phiếu: ' + bo.join(', ') + '.', true);
 }
 /** Tải số liệu mới ở nền rồi vẽ lại, không làm mất chỗ đang gõ. */
 let dangMoi = false;
@@ -166,7 +185,7 @@ function veNhe() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lucD > 45000) lamMoi(); });
 setInterval(() => { if (!document.hidden && Date.now() - lucD > 120000) lamMoi(); }, 30000);
 let choVe = false; const dangLam = new Set(); window.DANG_BAN = () => dangLam.size || document.querySelector('#choGoogle:not([hidden]), [aria-busy=true]') || Object.keys(gio).length;   // choVe: đang mở hộp thoại khác thì đóng hộp mới vẽ lại trang
-hop.addEventListener('close', () => { if (choVe && D) { choVe = false; const y = scrollY; ve(); scrollTo(0, y); } });
+hop.addEventListener('close', () => { document.body.append(bao); if (choVe && D) { choVe = false; const y = scrollY; ve(); scrollTo(0, y); } });
 /** Làm một việc từ nút bấm: khóa nút, gọi, báo kết quả, vẽ lại. */
 async function lam(nut, viec, duLieu, xong) {
   const khoa = viec + '|' + (duLieu.phieu || duLieu.ma || duLieu.email || duLieu.ten || ''), cua = () => hop.open && (!nut || hop.contains(nut));
@@ -210,18 +229,19 @@ function doiPhieu(ma, tt, chi) {
     const t = tbCua(p), giu = x => ['Chờ duyệt', 'Đã duyệt', 'Đang mượn'].includes(x), a = p.trangThai;
     p.trangThai = tt; if (tt === 'Đang mượn') p.lucGiao = Math.max(p.nhan, Date.now()); if (tt === 'Đã trả') p.lucTra = Date.now();
     if (!t || i && D.quanLy) return;
-    t.dangMuon += ((tt === 'Đang mượn') - (a === 'Đang mượn')) * p.soLuong; if (giu(a) && !giu(tt)) t.ranh += p.soLuong;
+    t.dangMuon += ((tt === 'Đang mượn') - (a === 'Đang mượn')) * p.soLuong;
+    if (giu(a) && !giu(tt)) { t.ranh += p.soLuong; const k = (t.giu || []).findIndex(g => g[0] === p.nhan && g[2] === p.soLuong); if (k >= 0) t.giu.splice(k, 1); }
     const T = D.quanLy?.thongKe, gi = { 'Đang mượn': 'giao', 'Đã trả': 'tra' }[tt];
     if (T && gi) { T.gan.unshift({ luc: Date.now(), viec: gi, ten: p.hoTen, gi: p.tenTb, ma }); T.gan.length = Math.min(T.gan.length, 7); if (gi === 'giao') T.ngay.at(-1).tb += p.soLuong; }
   }));
 }
 const doiPhong = (ma, tt) => () => { [...(D.quanLy?.phong || []), ...D.cuaToi.phong].filter(p => p.ma === ma).forEach(p => { p.trangThai = tt; if (tt === 'Đã hủy' && D.lich) D.lich.ds = D.lich.ds.filter(s => s.muon !== p.muon || s.tra !== p.tra); }); lich = D.lich?.ds || lich; };
-function dangXuat() { phien = null; choGhi.clear(); D = bcLuu = lsLuu = nguoi = taiKhoan = null; kyNho = {}; maCu.clear(); choVe = false; Object.keys(gio).forEach(m => delete gio[m]); try { khoBan().removeItem(KHOA_BAN); } catch {} noiChuyen.length = 0; kho.set(null); if (hop.open) hop.close(); veVao(); }
+function dangXuat() { phien = null; Object.keys(nhap).forEach(k => delete nhap[k]); choGhi.clear(); D = bcLuu = lsLuu = nguoi = taiKhoan = null; kyNho = {}; maCu.clear(); choVe = false; Object.keys(gio).forEach(m => delete gio[m]); try { khoBan().removeItem(KHOA_BAN); } catch {} noiChuyen.length = 0; kho.set(null); if (hop.open) hop.close(); veVao(); }
 
 /* ---------- hộp thoại ---------- */
 let hopGui = null;
 function moHop(tieuDe, than, nutChu, gui) {
-  hopGui = gui;
+  hopGui = gui; document.body.append(bao);
   hop.innerHTML = `<form method="dialog"><div class="dauHop"><h2>${e(tieuDe)}</h2><button class="tron" type="button" data-viec="dongHop" aria-label="Đóng">${I('xoa')}</button></div>${than}<p class="loiO" role="alert"></p>
     <div class="chan"><button class="nut phu" type="button" data-viec="dongHop">Đóng</button>${nutChu ? `<button class="nut" type="submit">${e(nutChu)}</button>` : ''}</div></form>`;
   if (!hop.open) hop.showModal();
@@ -281,16 +301,17 @@ function thePhieu(p) {
     <ol class="tien">${BUOC.map((t, i) => `<li class="${i < b ? 'xong' : i === b ? 'dang' : ''}">${t}</li>`).join('')}</ol>
     <div class="hang">${b < 3 ? nut('huyPhieu', p.phieu, 'Hủy phiếu', 1) : p.giaHan ? '' : nut('xinGiaHan', p.phieu, 'Xin gia hạn', 1)}</div></article>`;
 }
+const chuaNhanPhong = p => !p.lucTra && p.muon <= Date.now() && (p.trangThai === 'Đang sử dụng' || ['Đã trả', 'Đã qua giờ'].includes(p.trangThai) && p.tra > Date.now() - 2 * NGAY);
 function dongPhong(p) {
   const n = [];
-  if (p.trangThai === 'Đang sử dụng') n.push(nut('nhanPhong', p.ma, 'Nhận lại phòng'));
+  if (chuaNhanPhong(p)) n.push(nut('nhanPhong', p.ma, 'Nhận lại phòng'));
   if (['Đã đăng ký', 'Đang sử dụng'].includes(p.trangThai)) n.push(nut('huyPhong', p.ma, 'Hủy', 1));
   return `<li><span class="anh hinh1">${I('phong')}</span><div class="giua1"><div class="hang">${nhanPhong(p)}<span class="mo so">${e(p.ma)}</span></div>
     <p class="chinh so">${doan(p.muon, p.tra)}</p><p>${kd(p.hoTen)} <span class="mo">${e(p.maSo)}${p.sdt ? ` · <a href="tel:${e(p.sdt)}">${e(p.sdt)}</a>` : ''} · ${e(p.donVi)}</span></p><p class="mo">${kd(p.lyDo)}</p>
     ${p.tinhTrangTra ? `<p class="mo">Khi trả: ${e(p.tinhTrangTra)}${p.ghiChuTra ? ', ' + e(p.ghiChuTra) : ''}</p>` : ''}</div><div class="hang nutDs">${n.join('')}</div></li>`;
 }
 const thePhong = p => `<article class="luot"><div class="luotDau"><div class="hinhMon"><span class="anh">${I('phong')}</span></div><div><p class="chinh">Phim trường</p><p class="mo so">${e(p.ma)}</p></div></div>
-    <p class="lonHan">${p.trangThai === 'Đang sử dụng' ? 'Đang dùng, còn ' + conLai(p.tra - Date.now()) : p.muon < Date.now() ? 'Đến giờ dùng phòng' : 'Sau ' + conLai(p.muon - Date.now())}</p><p class="so">${doan(p.muon, p.tra)}</p><p class="mo">${kd(p.lyDo)}</p>
+    <p class="lonHan">${p.trangThai === 'Đang sử dụng' ? (p.tra > Date.now() ? 'Đang dùng, còn ' + conLai(p.tra - Date.now()) : 'Đã quá giờ trả ' + conLai(Date.now() - p.tra)) : p.muon < Date.now() ? 'Đến giờ dùng phòng' : 'Sau ' + conLai(p.muon - Date.now())}</p><p class="so">${doan(p.muon, p.tra)}</p><p class="mo">${kd(p.lyDo)}</p>
     <div class="hang">${p.trangThai === 'Đã đăng ký' && p.muon > Date.now() ? nut('huyPhong', p.ma, 'Hủy lịch', 1) : ''}</div></article>`;
 const danhSach = (ds, f, khong) => ds.length ? `<ul class="ds">${ds.map(f).join('')}</ul>` : trong(khong);
 const rong = (h, t, mo) => `<div class="rong">${I(h)}<b>${t}</b>${mo ? `<p>${mo}</p>` : ''}</div>`;
@@ -310,6 +331,7 @@ function noiBat(san) {
   return Object.values(nh).map(t => [dem[t.nhom] = (dem[t.nhom] || 0) + 1, t]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(x => x[1]);
 }
 TRANG['cua-toi'] = () => {
+  tinhRanh();
   const ph = gom(D.cuaToi.phieu).reverse(), dang = ph.filter(p => ['Chờ duyệt', 'Đã duyệt', 'Đang mượn'].includes(p.trangThai)).sort((a, b) => a.han - b.han), cu = ph.filter(p => !dang.includes(p));
   const pg = D.cuaToi.phong.slice().sort((a, b) => a.muon - b.muon), pgDang = pg.filter(p => p.trangThai === 'Đang sử dụng' || p.trangThai === 'Đã đăng ký' && p.tra > Date.now()), pgCu = pg.filter(p => !pgDang.includes(p));
   const tre = dang.filter(quaHan).length, giu = dang.filter(p => p.trangThai === 'Đang mượn').reduce((n, p) => n + p.mon.reduce((a, m) => a + m.soLuong, 0), 0);
@@ -325,6 +347,12 @@ TRANG['cua-toi'] = () => {
     (xong.length ? `<details class="khoi cuLuot"><summary>Đã xong <span class="mo">${xong.length} lượt gần nhất</span></summary><ul class="ds nho">${xong.map(x => `<li><span class="anh hinh1">${I(x.h)}</span><div class="giua1"><p class="chinh">${x.ten}</p><p class="mo so">${x.khi}</p></div><div>${x.n}</div></li>`).join('')}</ul></details>` : '');
 };
 
+/** Hạn mới gợi ý khi xin gia hạn: cùng giờ, ngày mở cửa kế tiếp sau hạn cũ và sau lúc này (tránh Chủ nhật, ngày nghỉ, ngày đã qua). */
+function hanGoiY(han) {
+  const m = moCua(), nghi = D.cauHinh.ngayNghi || []; let d = +cong(Math.max(han, dauNgay(Date.now()) + (han - dauNgay(han))), 1);
+  for (let i = 0; i < 14 && (!m.mo.includes(THU[new Date(d).getDay()]) || nghi.includes(ngF(d)) || nghi.includes(ngDu(d))); i++) d = +cong(d, 1);
+  return d;
+}
 function khoangMacDinh() {
   const c = D.cauHinh, h = s => { const m = String(s).match(/(\d+)\D*(\d*)/); return [Number(m?.[1] ?? 8), Number(m?.[2] || 0)]; };
   const mo = h(c.gioMo), dong = h(c.gioDong), d = new Date(Date.now() + GIO); d.setMinutes(0, 0, 0);
@@ -339,6 +367,7 @@ const moCua = () => { const c = D.cauHinh, h = s => { const m = String(s).match(
 const cacNhom = () => [...new Set(D.thietBi.map(t => t.nhom))].sort((a, b) => thuNhom(a) - thuNhom(b) || a.localeCompare(b, 'vi'));
 TRANG['muon-thiet-bi'] = con => {
   khoang = khoang && khoang.nhan > Date.now() ? khoang : khoangMacDinh();
+  tinhRanh(khoang); catGio();
   const c = D.cauHinh, m = moCua(), san = D.thietBi.filter(t => t.trangThai === 'Sẵn sàng'), nh = cacNhom().filter(n => san.some(t => t.nhom === n)), cuoi = D.cuaToi.phieu[D.cuaToi.phieu.length - 1];
   if (con && D.thietBi.some(t => t.ma === con && t.ranh) && !gio[con]) gio[con] = 1;   // bấm từ trang chủ: chọn sẵn
   if (!nh.includes(nhomChon)) nhomChon = '';
@@ -483,6 +512,7 @@ function capNhatChon() {
   const m = Number(document.getElementById('oMuon').value), t = Number(document.getElementById('oTra').value);
   chonPhong = m && t && t > m ? { muon: m, tra: t } : null;
   if (chonPhong) ngayXem = dauNgay(m);
+  if (chonPhong && lich && !(m >= lichTu && t <= lichDen)) { tuan = dauTuan(new Date(m)); return veGiuForm(); }   // ngày xa hơn phần lịch đã tải: tải tuần đó, không hiện "Trống" khi chưa biết
   veLaiLich();
 }
 
@@ -492,7 +522,7 @@ function viecCho() {
   const p = gom(D.quanLy.phieu), pg = D.quanLy.phong;
   return { cho: p.filter(x => x.trangThai === 'Chờ duyệt').sort(sapTheo('nhan')),
     muon: p.filter(x => x.trangThai !== 'Chờ duyệt' && ['Đã duyệt', 'Đang mượn'].includes(x.trangThai)).sort(sapTheo('han')), tre: p.filter(quaHan).sort(sapTheo('han')), giaHan: p.filter(x => x.giaHan),
-    phongNay: pg.filter(x => (x.trangThai === 'Đã đăng ký' && x.muon < +cong(new Date().setHours(0, 0, 0, 0), 1) && x.tra > new Date().setHours(0, 0, 0, 0)) || x.trangThai === 'Đang sử dụng').sort(sapTheo('muon')),
+    phongNay: pg.filter(x => (x.trangThai === 'Đã đăng ký' && x.muon < +cong(new Date().setHours(0, 0, 0, 0), 1) && x.tra > new Date().setHours(0, 0, 0, 0)) || chuaNhanPhong(x)).sort(sapTheo('muon')),
     phongToi: pg.filter(x => x.trangThai === 'Đã đăng ký' && x.muon >= +cong(dauNgay(Date.now()), 1)).sort(sapTheo('muon')),
     suCo: D.quanLy.suCo.filter(s => s.trangThai !== 'Đã xử lý') };
 }
@@ -527,7 +557,7 @@ function veKy() {
   const ds = k('Thiết bị mượn nhiều', x.thietBi.topThietBi) + k('Người mượn nhiều', x.thietBi.topNguoi) + k('Phim trường theo đơn vị', x.phong.donVi) + k('Người dùng phim trường nhiều', x.phong.topNguoi);
   return dauKy + `<p class="mo kySo">So với ${kh(r.truoc, r.truocDen)}</p>
     <div class="kpis">${o('phieu', g.phieu, tr(y).phieu, 'Số phiếu mượn', 'lam')}${o('may', g.cai, tr(y).cai, 'Thiết bị cho mượn', 'lam')}${o('tra', g.daTra ? Math.round(g.dungHan / g.daTra * 100) + '%' : '—', 0, 'Trả đúng hạn', g.daTra ? 'lam' : '', g.daTra ? `${g.dungHan} / ${g.daTra} lượt đã trả` : 'Chưa có lượt trả')}${o('phong', x.phong.luot, y.phong.luot, 'Lượt phim trường', 'lam')}${o('gio', x.phong.gio, y.phong.gio, 'Giờ dùng phim trường', 'lam')}${o('loi', x.suCo.tong, y.suCo.tong, 'Sự cố', 'do')}</div>
-    ${ngay.length > 1 ? `<section class="khoi"><div class="dauK"><h2>Từng ngày</h2><p class="chuThich"><span><i></i>Thiết bị cho mượn</span><span><i class="ph"></i>Lượt phim trường</span></p></div>${cotNgay(ngay)}</section>` : ''}
+    ${ngay.length > 1 && ngay.length >= Math.round((r.den - r.tu) / NGAY) ? `<section class="khoi"><div class="dauK"><h2>Từng ngày, theo ngày duyệt</h2><p class="chuThich"><span><i></i>Thiết bị cho mượn</span><span><i class="ph"></i>Lượt phim trường</span></p></div>${cotNgay(ngay)}</section>` : ''}
     ${ds ? `<div class="hai">${ds}</div>` : rong('lich', 'Chưa có lượt mượn nào', 'Bấm mũi tên trái để xem kỳ trước.')}`;
 }
 TRANG['tong-quan'] = () => {
@@ -590,7 +620,8 @@ function veLs() {
     : [e(p.phieu), e(p.tenTb) + (p.soLuong > 1 ? ' × ' + p.soLuong : ''), `${e(p.hoTen)}<div class="mo">${e(p.maSo)}</div>`, `${luc(p.lucGiao || p.nhan)}<div class="mo">${p.lucTra ? 'Trả ' + luc(p.lucTra) : 'Hạn ' + luc(p.han)}</div>`, nhanPhieu(p), `${e(p.tinhTrangTra)}<div class="mo">${e(p.ghiChuTra)}</div>${anh(p)}`]));
 }
 function csv(ten, dong) {
-  const o = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const o = v => { v = String(v ?? ''); if (/^0\d+$/.test(v)) return '"=""' + v + '"""';   // số điện thoại, mã số: Excel không cắt số 0 đầu
+    if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + dong.map(r => r.map(o).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = ten + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -679,7 +710,7 @@ TRANG['gop-y'] = () => {
 const duyetGy = (ma, trangThai, tieu, nhanNut) => moHop(tieu + ' ' + ma, `<p style="margin-bottom:12px">${e(D.gopY.find(g => g.ma === ma).noiDung)}</p><label class="o">Ghi chú <small>(không bắt buộc)</small><textarea name="ghiChu" maxlength="500">${e(D.gopY.find(g => g.ma === ma).ghiChu)}</textarea></label>`, nhanNut, (f, n) => lam(n, 'duyetGopY', { ma, trangThai, ghiChu: f.ghiChu }, 'Đã chuyển ' + ma + ' sang “' + trangThai + '”.'));
 const PHAN_GY = ['Lượt của tôi', 'Mượn thiết bị', 'Mượn phim trường', 'Hướng dẫn', 'Trợ lý', 'Email thông báo', 'Trang giới thiệu', 'Trang quản lý', 'Khác'];
 function moGopY() {
-  const dang = document.querySelector('.muc[aria-current]')?.dataset.t || '', phan = ADMIN ? 'Trang quản lý' : dang;
+  const dang = document.querySelector('.muc[aria-current]')?.dataset.t || '', phan = ADMIN ? 'Trang quản lý' : dang === 'Phim trường' ? 'Mượn phim trường' : dang;
   moHop('Góp ý cho trang', `<label class="o">Phần muốn góp ý<select name="phan">${chon(PHAN_GY, phan)}</select></label><label class="o">Nội dung<textarea name="noiDung" required minlength="5" maxlength="1500" placeholder="Chỗ nào khó dùng, bị lỗi hoặc cần thêm?"></textarea></label><p class="mo">Góp ý được lưu kèm tên bạn, thời gian và loại thiết bị đang dùng.</p>`, 'Gửi góp ý',
     (f, n) => lam(n, 'gopY', { ...f, noi: (ADMIN ? 'admin' : 'muon') + ' › ' + dang + ' · ' + (innerWidth < 768 ? 'điện thoại' : 'máy tính') + ' ' + innerWidth + '×' + innerHeight }, k => 'Đã ghi nhận góp ý ' + k.ma + '. Cảm ơn bạn.'));
 }
@@ -699,7 +730,21 @@ const HINH_MUC = { 'cua-toi': 'nha', 'muon-thiet-bi': 'may', 'muon-studio': 'lic
 const MUC_ADMIN = [['tong-quan', 'Tổng quan'], ['phieu', 'Phiếu thiết bị'], ['phong', 'Phim trường'], ['kho', 'Kho thiết bị'], ['su-co', 'Sự cố'], ['nguoi-dung', 'Người mượn'], ['bao-cao', 'Báo cáo']];
 const MUC_QT = [['gop-y', 'Góp ý'], ['noi-dung', 'Nội dung'], ['tai-khoan', 'Tài khoản'], ['cau-hinh', 'Cấu hình']];
 const MUC_MUON = [['cua-toi', 'Lượt của tôi'], ['muon-thiet-bi', 'Mượn thiết bị'], ['muon-studio', 'Phim trường'], ['huong-dan', 'Hướng dẫn']];
+/* Chữ đang gõ trong phiếu được giữ lại khi trang vẽ lại hoặc khi sang mục khác rồi quay về (ví dụ bấm xem nội quy). Gửi xong mới bỏ. */
+const nhap = {}, boNhap = new Set(), FORM_GIU = ['formPhong', 'formMuon', 'formCh'], O_TIM = ['timNguoi', 'timKho'];
+function catNhap() {
+  FORM_GIU.forEach(id => { const f = document.getElementById(id); if (boNhap.has(id)) delete nhap[id]; else if (f) nhap[id] = [...f.elements].filter(o => o.name && !['hidden', 'file', 'submit', 'button'].includes(o.type)).map(o => [o.name, o.type === 'checkbox' ? o.checked : o.value]); });
+  boNhap.clear();
+  O_TIM.forEach(id => { const o = document.getElementById(id); nhap[id] = o && o.value ? document.body.dataset.muc + '|' + o.value : ''; });
+}
+function traNhap() {
+  FORM_GIU.forEach(id => { const f = document.getElementById(id); if (f && nhap[id]) nhap[id].forEach(([ten, gt]) => { const o = f.elements[ten]; if (!o || o.length && !o.options) return; if (o.type === 'checkbox') o.checked = gt; else if (gt !== '' && (!o.options || [...o.options].some(x => x.value === gt))) o.value = gt; }); });
+  O_TIM.forEach(id => { const o = document.getElementById(id), [muc, ...gt] = (nhap[id] || '').split('|'); if (o && gt.length && muc === document.body.dataset.muc) { o.value = gt.join('|'); o.dispatchEvent(new Event('input', { bubbles: true })); } });
+}
+/** Màn hình hẹp: lịch tuần cuộn ngang tới cột hôm nay. */
+function cuonLichNay() { const n = document.querySelector('.lich .th.nay'), c = n?.closest('.cuon'); if (c && c.scrollWidth > c.clientWidth) c.scrollLeft = n.offsetLeft - 52; }
 function ve() {
+  catNhap();
   if (!D) return veVao();
   if (D.toi.phaiDoi) return veDoiMk();
   if (!D.toi.duHoSo) return veHoSo();
@@ -723,6 +768,7 @@ function ve() {
   const oNd = document.getElementById('oNd'); if (oNd) { if (con === 'noi-quy') { NoiDung.chon('Nội quy Studio'); history.replaceState(null, '', '#huong-dan'); } NoiDung.ve(oNd, D.noiDung); }
   app.insertAdjacentHTML('beforeend', NOI());
   ganPhim();
+  traNhap(); cuonLichNay();
   if (moGop) { moGop = false; moGopY(); }
 }
 window.addEventListener('hashchange', () => { if (D) { if (hop.open) hop.close(); ve(); window.scrollTo(0, 0); } });
@@ -862,18 +908,20 @@ const VIEC = {
   nhanLai: ma => {
     const p = layPhieu(ma);
     moHop('Nhận lại, phiếu ' + ma, `<p>${e(p.hoTen)} (${e(p.maSo)}) · hạn ${luc(p.han)}</p>${p.ghiChuGiao ? `<p class="mo">Khi giao: ${e(p.ghiChuGiao)}</p>` : ''}
-      ${p.mon.map(m => `<div class="dong"><label class="tich" style="margin:0 0 6px"><input type="checkbox" name="co_${m.id}" checked><b>${e(m.tenTb)}${m.soLuong > 1 ? ' × ' + m.soLuong : ''}</b></label><div class="o2"><select name="tt_${m.id}" aria-label="Tình trạng">${chon(['Tốt', 'Có lỗi', 'Hỏng', 'Mất'], 'Tốt')}</select><input name="gc_${m.id}" placeholder="Ghi chú" aria-label="Ghi chú" maxlength="300"></div></div>`).join('')}<div class="dong">${oAnh}</div><p class="mo">Bỏ chọn món chưa trả. Món hỏng hoặc mất được ghi vào Sự cố và tạm ngưng cho mượn.</p>`, 'Xác nhận đã nhận', async (f, n, form) => {
+      ${p.mon.map(m => `<div class="dong"><label class="tich" style="margin:0 0 6px"><input type="checkbox" name="co_${m.id}" checked><b>${e(m.tenTb)}${m.soLuong > 1 ? ' × ' + m.soLuong : ''}</b></label><div class="o2"><select name="tt_${m.id}" aria-label="Tình trạng">${chon(['Tốt', 'Có lỗi', 'Hỏng', 'Mất'], 'Tốt')}</select><input name="gc_${m.id}" placeholder="Ghi chú" aria-label="Ghi chú" maxlength="300"></div>${m.soLuong > 1 ? `<label class="o" data-sh hidden style="margin-top:8px">Số cái hỏng hoặc mất (trong ${m.soLuong} cái)<input type="number" name="sh_${m.id}" min="1" max="${m.soLuong}" value="1" inputmode="numeric"></label>` : ''}</div>`).join('')}<div class="dong">${oAnh}</div><p class="mo">Bỏ chọn món chưa trả. Món hỏng hoặc mất được ghi vào Sự cố và tạm ngưng cho mượn.</p>`, 'Xác nhận đã nhận', async (f, n, form) => {
       try {
-        const mon = p.mon.filter(m => f['co_' + m.id]).map(m => ({ id: m.id, tinhTrang: f['tt_' + m.id], ghiChu: f['gc_' + m.id] }));
+        const mon = p.mon.filter(m => f['co_' + m.id]).map(m => ({ id: m.id, tinhTrang: f['tt_' + m.id], ghiChu: f['gc_' + m.id], soHong: Number(f['sh_' + m.id]) || undefined }));
+        if (!mon.length) throw new Error('Chưa chọn thiết bị nhận lại.');   // kiểm ngay tại đây, khỏi đóng hộp rồi mới báo lỗi, phải chụp ảnh lại
+        if (mon.some(m => m.tinhTrang !== 'Tốt' && !m.ghiChu.trim())) throw new Error('Ghi rõ lỗi, hỏng hoặc mất gì vào ô Ghi chú.');
         lamNgay('nhanLai', { phieu: ma, mon, anh: await docAnh(form, n) }, doiPhieu(ma, 'Đã trả', mon.map(m => m.id)), 'Đã nhận lại ' + mon.length + ' món, phiếu ' + ma + '.');
       } catch (err) { hop.querySelector('.loiO').textContent = err.message; }
     });
   },
   nhac: (ma, n) => lam(n, 'nhacTra', { phieu: ma }, 'Đã gửi email nhắc trả.'),
-  xinGiaHan: ma => { const p = layPhieu(ma); moHop('Xin gia hạn, phiếu ' + ma, `<div class="o">Hạn trả mới${oLuc('den', +cong(p.han, 1), moCua())}</div><p class="mo">Hạn hiện tại ${luc(p.han)}. Hạn cũ vẫn áp dụng cho đến khi quản lý đồng ý.</p>`, 'Gửi yêu cầu', (f, n) => lam(n, 'xinGiaHan', { phieu: ma, den: Number(f.den) }, 'Đã gửi yêu cầu gia hạn.')); },
+  xinGiaHan: ma => { const p = layPhieu(ma); moHop('Xin gia hạn, phiếu ' + ma, `<div class="o">Hạn trả mới${oLuc('den', hanGoiY(p.han), moCua())}</div><p class="mo">Hạn hiện tại ${luc(p.han)}. Hạn cũ vẫn áp dụng cho đến khi quản lý đồng ý.</p>`, 'Gửi yêu cầu', (f, n) => lam(n, 'xinGiaHan', { phieu: ma, den: Number(f.den) }, 'Đã gửi yêu cầu gia hạn.')); },
   giaHanQL: ma => { const p = layPhieu(ma); moHop('Gia hạn phiếu ' + ma, `<p><b>${tenMon(p)}</b><br>${e(p.hoTen)}</p><p style="margin:10px 0 14px">Từ ${luc(p.han)} đến <b>${luc(p.giaHan)}</b></p><label class="o">Quyết định<select name="y"><option value="1">Đồng ý gia hạn</option><option value="">Không đồng ý</option></select></label>`, 'Lưu quyết định', (f, n) => lam(n, 'duyetGiaHan', { phieu: ma, dongY: !!f.y }, f.y ? 'Đã gia hạn.' : 'Đã báo không gia hạn.')); },
   nhanPhong: ma => { const p = layPhong(ma); moHop('Nhận lại phòng, lượt ' + ma, `<p style="margin-bottom:12px"><b>${e(p.hoTen)}</b> · ${doan(p.muon, p.tra)}</p><label class="o">Tình trạng phòng<select name="tinhTrang">${chon(['Tốt', 'Có lỗi', 'Hỏng'], 'Tốt')}</select></label><label class="o">Ghi chú<textarea name="ghiChu" maxlength="300"></textarea></label>${oAnh}`, 'Xác nhận đã nhận phòng', async (f, n, form) => {
-    try { lamNgay('nhanPhong', { ma, tinhTrang: f.tinhTrang, ghiChu: f.ghiChu, anh: await docAnh(form, n) }, doiPhong(ma, 'Đã trả'), 'Đã nhận lại phòng.'); } catch (err) { hop.querySelector('.loiO').textContent = err.message; } }); },
+    try { if (f.tinhTrang !== 'Tốt' && !f.ghiChu.trim()) throw new Error('Ghi rõ hư hỏng trong phòng vào ô Ghi chú.'); lamNgay('nhanPhong', { ma, tinhTrang: f.tinhTrang, ghiChu: f.ghiChu, anh: await docAnh(form, n) }, doiPhong(ma, 'Đã trả'), 'Đã nhận lại phòng.'); } catch (err) { hop.querySelector('.loiO').textContent = err.message; } }); },
   huyPhong: ma => { const cua = layPhong(ma)?.email === D.toi.email; moHop('Hủy lượt mượn phòng ' + ma, `<p style="margin-bottom:12px">${doan(layPhong(ma).muon, layPhong(ma).tra)}</p>` + lyDoO('Lý do hủy', !cua), 'Hủy lượt mượn', f => lamNgay('huyPhong', { ma, lyDo: f.lyDo }, doiPhong(ma, 'Đã hủy'), 'Đã hủy lượt ' + ma + '.')); },
   baoSuCo: () => moHop('Báo sự cố', `<label class="o">Đối tượng<select name="maTb"><option value="">Phim trường</option>${D.thietBi.map(t => `<option value="${t.ma}">${e(t.ten)}${t.maTaiSan ? ' ' + e(t.maTaiSan) : ''}</option>`).join('')}</select></label><label class="o">Mức độ<select name="mucDo">${chon(['Thấp', 'Vừa', 'Cao'], 'Vừa')}</select></label><label class="o">Mô tả<textarea name="moTa" required minlength="5" maxlength="800"></textarea></label>`, 'Gửi báo cáo', (f, n) => lam(n, 'baoSuCo', f, 'Đã gửi báo sự cố.')),
   xuLySuCo: ma => { const s = D.quanLy.suCo.find(x => x.ma === ma); moHop('Xử lý sự cố ' + ma, `<p style="margin-bottom:12px"><b>${e(s.tenTb)}</b><br>${e(s.moTa)}</p><label class="o">Trạng thái<select name="trangThai">${chon(['Đang xử lý', 'Đã xử lý'], 'Đang xử lý')}</select></label><label class="o">Kết quả xử lý<textarea name="ketQua" maxlength="500">${e(s.ketQua)}</textarea></label><label class="o">Chi phí (đồng)<input type="number" min="0" step="1000" name="chiPhi" value="${s.chiPhi || ''}"></label>${s.soLuong ? `<label class="tich"><input type="checkbox" name="veKho" checked><span>Khi xử lý xong, đưa ${s.soLuong} cái trở lại kho. Bỏ chọn nếu mất hoặc không sửa được, số lượng sẽ bị trừ.</span></label>` : ''}`, 'Lưu', (f, n) => lam(n, 'xuLySuCo', { ...f, ma, veKho: !!f.veKho }, 'Đã lưu sự cố ' + ma + '.')); },
@@ -952,13 +1000,13 @@ document.addEventListener('submit', ev => {
   if (f.id === 'formMuon') {
     const mon = Object.keys(gio).map(ma => ({ ma, soLuong: gio[ma] }));
     if (!mon.length) return thongBao('Chưa chọn thiết bị nào.', true);
-    lam(n, 'taoPhieu', { ...v, nhan: Number(v.nhan), han: Number(v.han), mon }, k => { Object.keys(gio).forEach(m => delete gio[m]); khoang = null; history.replaceState(null, '', '#cua-toi'); return k.trangThai === 'Chờ duyệt' ? 'Đã gửi phiếu ' + k.phieu + ', chờ quản lý duyệt.' : 'Phiếu ' + k.phieu + ' đã được duyệt.'; });
+    lam(n, 'taoPhieu', { ...v, nhan: Number(v.nhan), han: Number(v.han), mon }, k => { Object.keys(gio).forEach(m => delete gio[m]); khoang = null; boNhap.add('formMuon'); history.replaceState(null, '', '#cua-toi'); return k.trangThai === 'Chờ duyệt' ? 'Đã gửi phiếu ' + k.phieu + ', chờ quản lý duyệt.' : 'Phiếu ' + k.phieu + ' đã được duyệt.'; });
   }
   if (f.id === 'formPhong') {
     const a = Number(v.muon), b = Number(v.tra);
     if (b <= a) return thongBao('Giờ trả phòng phải sau giờ nhận phòng.', true);
     if ((lich || []).some(s => s.muon < b && s.tra > a)) return hopBan(a, b);   // đã thấy trùng trên lịch: báo ngay, khỏi chờ máy chủ
-    lam(n, 'muonPhong', { muon: a, tra: b, suKien: v.suKien, oDau: v.oDau, camKet: !!v.camKet }, () => { chonPhong = null; history.replaceState(null, '', '#cua-toi'); return 'Đăng ký phòng thành công.'; }).then(k => { if (k) hopXong(k); });
+    lam(n, 'muonPhong', { muon: a, tra: b, suKien: v.suKien, oDau: v.oDau, camKet: !!v.camKet }, () => { chonPhong = null; boNhap.add('formPhong'); history.replaceState(null, '', '#cua-toi'); return 'Đăng ký phòng thành công.'; }).then(k => { if (k) hopXong(k); });
   }
 });
 document.addEventListener('input', ev => {
@@ -981,13 +1029,14 @@ document.addEventListener('change', ev => {
     let a = Number(document.getElementById('oNhan').value), b = Number(document.getElementById('oHan').value);
     if (!a || !b) return;
     if (i === 'oNhan' && b <= a) { const m = moCua(); b = dauNgay(a) + m.den * 6e4; if (b > a) datLuc('oHan', b); }   // đổi ngày nhận thì hạn trả theo cuối ngày đó
-    khoang = { nhan: a, han: b }; document.getElementById('gioLuat').innerHTML = veLuat();
+    khoang = { nhan: a, han: b }; tinhRanh(khoang); catGio(); capNhatMuon();   // đổi giờ thì số máy còn đổi theo
   }
   if (t.name === 'loai' && document.getElementById('oTheoLoai')) document.getElementById('oTheoLoai').innerHTML = oTheoLoai(t.value, Object.fromEntries(new FormData(t.form)));
   if (i === 'oMuon' || i === 'oTra') capNhatChon();
   if (i === 'kyLs') { kyLs = t.value; lsLuu = { ...lsLuu, tu: tuKy(kyLs), ds: null }; document.getElementById('oLs').innerHTML = veLs(); taiLichSu(); }
   if (i === 'kyBc') { kyBc = t.value; bcTu = null; bcLuu = null; ve(); }
   if (t.name === 'choEmail') document.getElementById('nguoiMoi').hidden = !t.value || nguoi.some(n => n.email.toLowerCase() === t.value.trim().toLowerCase() && n.hoTen && n.maSo && n.sdt);
+  if (/^tt_/.test(t.name)) { const o = t.closest('.dong').querySelector('[data-sh]'); if (o) o.hidden = !['Hỏng', 'Mất'].includes(t.value); }
   if (t.name === 'giaoNgay') document.getElementById('oNhanQuay').hidden = t.checked;
 });
 

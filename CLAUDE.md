@@ -68,6 +68,16 @@ studio_cs4/
 - Ghi bảng `nguoiDung` trong `voiKhoa_` xong gọi `nhoLuon_(k, ds)` với cả bảng đúng như Sheet, để khỏi đọc lại. Bảng thêm vào `duLieu_` thì thêm vào `HT_NAP`.
 - Đừng dùng dịch vụ Google cần quyền mới (vd. `Session.getEffectiveUser`): trigger và Web App ngừng chạy tới khi được cấp quyền lại.
 
+## Từ đợt rà soát 01/01/2027
+- Máy còn tính theo **khoảng giờ mượn**: `khoangGiu_`, `demGiu_(phieu, tu, den)`. Phiếu đặt cho ngày khác không chặn người mượn hôm nay. Máy chủ gửi `giu` (các khoảng giữ) theo từng máy, trang tự tính bằng `tinhRanh(khoang)`. Hai hàm phải giống nhau.
+- `dangMuon` vẫn đếm mọi phiếu "Đang mượn" (số liệu tính ngay khi duyệt); `ngoai` là số đã đến giờ nhận.
+- Ngày nghỉ ở Cấu hình (`ngayNghi`, "01/01" hằng năm hoặc "10/02/2027"): người mượn không chọn được, quản lý lập hộ thì được.
+- Mỗi người tối đa `HT_PHIEU_MO` phiếu thiết bị đang mở, `HT_PHONG_MO` lượt phòng sắp tới. Phòng mở 7h–22h, máy chủ cũng kiểm.
+- Nhận lại máy: `soHong` là số cái hỏng, mất trong dòng. Trả phòng sớm hơn 30 phút thì giờ trả trong trang Mượn phòng đổi thành lúc trả.
+- Email phòng lỗi: ghi "Lỗi lần N: …", 15 phút sau gửi lại cho đúng người chưa nhận, tối đa 3 lần.
+- Lỗi ngoài dự tính của `doPost` ghi vào trang Nhật ký, việc "Lỗi máy chủ" (`ghiLoi_`). Nhật ký thực thi của Apps Script không xem lại được.
+- Trang web: chữ đang gõ trong `formPhong`, `formMuon`, `formCh` giữ qua mỗi lần `ve()` (`catNhap`, `traNhap`); gửi xong thì `boNhap.add(id)`. Thông báo `#bao` được đưa vào hộp thoại đang mở.
+
 ## Chạy thử
 Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở `http://localhost:8765/muon/?thu` hoặc `/admin/?thu` (dữ liệu giả, không gửi email). Kiểm thử: gõ `await import('/kiem-thu/kiem-thu.js'); await chayThu()` trong bảng điều khiển của trang mượn; phải ra "TẤT CẢ ĐẠT". Đo tương phản, tràn khung, câu chưa dịch: `kiem-thu/do-giao-dien.js`.
 
