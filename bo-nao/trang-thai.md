@@ -1,8 +1,8 @@
 # Trạng thái (01/01/2027)
 
-**Trang mới đã lên** https://kietdes.github.io/studio_cs4/ (nhánh `main`). Web App phiên bản 15 trên link cũ (01/01/2027, commit `5a5857a`), đã dùng giao diện mới. Tên gọi thống nhất là Phim trường Lạc Hồng; có nền sáng, tối; tiếng Việt, tiếng Anh. Đăng nhập Google đã bật, công khai, người phụ trách đã vào được (dự án Google Cloud `phim-truong-lac-hong`, client "Trang muon studio_cs4"). Mật khẩu `admin` đã được người phụ trách đổi. DMS vẫn chạy song song, chưa chuyển dữ liệu. 11 lượt Studio cũ đã vào hệ thống; 89/92 thiết bị có ảnh.
+**Trang mới đã lên** https://kietdes.github.io/studio_cs4/ (nhánh `main`). Web App phiên bản 16 trên link cũ (01/01/2027, commit `3801977`), đã dùng giao diện mới. Tên gọi thống nhất là Phim trường Lạc Hồng; có nền sáng, tối; tiếng Việt, tiếng Anh. Đăng nhập Google đã bật, công khai, người phụ trách đã vào được (dự án Google Cloud `phim-truong-lac-hong`, client "Trang muon studio_cs4"). Mật khẩu `admin` đã được người phụ trách đổi. DMS vẫn chạy song song, chưa chuyển dữ liệu. 11 lượt Studio cũ đã vào hệ thống; 89/92 thiết bị có ảnh.
 
-Quay về bản cũ: về hệ thống cũ thì Web App chọn phiên bản 6, GitHub dùng commit `1c72a4e`. Chỉ lùi một bước thì phiên bản 14 và commit `c93fc44`.
+Quay về bản cũ: về hệ thống cũ thì Web App chọn phiên bản 6, GitHub dùng commit `1c72a4e`. Chỉ lùi một bước thì phiên bản 15 và commit `cb07e92`.
 
 Góp ý lần 2 đã sửa xong (xem nhật ký 29/12/2026). Còn chờ: ảnh 2 thiết bị (M0014 sạc flash, M0016 chân boom, nên tự chụp), 4 tệp dữ liệu DMS (đều phải tải về, cần người phụ trách cho phép).
 

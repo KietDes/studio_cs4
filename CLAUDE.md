@@ -77,6 +77,8 @@ studio_cs4/
 - Email phòng lỗi: ghi "Lỗi lần N: …", 15 phút sau gửi lại cho đúng người chưa nhận, tối đa 3 lần.
 - Lỗi ngoài dự tính của `doPost` ghi vào trang Nhật ký, việc "Lỗi máy chủ" (`ghiLoi_`). Nhật ký thực thi của Apps Script không xem lại được.
 - Trang web: chữ đang gõ trong `formPhong`, `formMuon`, `formCh` giữ qua mỗi lần `ve()` (`catNhap`, `traNhap`); gửi xong thì `boNhap.add(id)`. Thông báo `#bao` được đưa vào hộp thoại đang mở.
+- Quy tắc nhập hồ sơ (chiều 01/01/2027): họ tên ít nhất 2 từ, chỉ chữ; số điện thoại 10 số đầu 03, 05, 07, 08, 09; mã sinh viên 8–10 chữ số; mục đích mượn phải có trong danh sách Cấu hình. Kiểm ở trang (`QT`, `kiemQt` trong `he-thong.js`, báo ngay dưới ô) và ở máy chủ (`tenDung_`, `sdtDung_`, `maSvDung_`). Sửa thì sửa cả hai nơi.
+- Sao lưu: `viecNgay` 2 giờ sáng mỗi ngày, giữ 45 bản; `viecTuan` Chủ nhật chỉ lưu trữ quý khi vừa sao lưu được. Lỗi thì `baoLoiViec_` ghi Nhật ký và gửi email quản lý. Nút "Sao lưu ngay" ở admin › Cấu hình (`saoLuuNgay`, quyền quản trị).
 
 ## Chạy thử
 Chạy `python -m http.server 8765 --bind 127.0.0.1` trong thư mục này, mở `http://localhost:8765/muon/?thu` hoặc `/admin/?thu` (dữ liệu giả, không gửi email). Kiểm thử: gõ `await import('/kiem-thu/kiem-thu.js'); await chayThu()` trong bảng điều khiển của trang mượn; phải ra "TẤT CẢ ĐẠT". Đo tương phản, tràn khung, câu chưa dịch: `kiem-thu/do-giao-dien.js`.
