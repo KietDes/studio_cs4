@@ -685,7 +685,8 @@ function veBc() {
     <div class="hai">${k('Lượt phòng theo tháng', cotNgang(thangDs(p.thang)))}${k('Theo đơn vị', cotNgang(p.donVi))}</div>`;
 }
 TRANG['cau-hinh'] = () => dau('Cấu hình', 'Quy định mượn và thông báo. Các mục này cũng nằm trong trang Cấu hình của Google Sheet.') +
-  `<form class="khoi" id="formCh" style="max-width:720px">${D.cauHinhDayDu.map(c => `<label class="o">${e(c.nhan)}${['mucDich', 'dsDonVi', 'dsNhom'].includes(c.khoa) ? `<textarea name="${c.khoa}">${e(c.giaTri)}</textarea>` : `<input name="${c.khoa}" value="${e(c.giaTri)}" ${c.khoa === 'clientId' ? 'disabled' : ''}>`}</label>`).join('')}<button class="nut">Lưu cấu hình</button></form>`;
+  `<form class="khoi" id="formCh" style="max-width:720px">${D.cauHinhDayDu.map(c => `<label class="o">${e(c.nhan)}${['mucDich', 'dsDonVi', 'dsNhom'].includes(c.khoa) ? `<textarea name="${c.khoa}">${e(c.giaTri)}</textarea>` : `<input name="${c.khoa}" value="${e(c.giaTri)}" ${c.khoa === 'clientId' ? 'disabled' : ''}>`}</label>`).join('')}<button class="nut">Lưu cấu hình</button></form>
+  <section class="khoi" style="max-width:720px;margin-top:16px"><h2>Sao lưu</h2><p style="margin:8px 0 12px">Mỗi ngày lúc 2 giờ sáng, toàn bộ dữ liệu được chép thành tệp Excel vào thư mục du-lieu/sao-luu trên Drive, giữ 45 bản gần nhất. Sao lưu lỗi thì hệ thống gửi email báo.</p><p style="margin-bottom:12px"><b>Bản gần nhất: ${D.saoLuuCuoi ? luc(D.saoLuuCuoi) : 'chưa ghi nhận'}</b></p><button class="nut phu" type="button" data-viec="saoLuuNgay">Sao lưu ngay</button></section>`;
 
 let phanNd = 'Mượn Studio';
 const PHAN_ND = ['Mượn Studio', 'Mượn thiết bị', 'Nội quy Studio', 'Giảng viên phụ trách'];
@@ -777,12 +778,19 @@ window.addEventListener('hashchange', () => { if (D) { if (hop.open) hop.close()
 const oDonVi = (nhan, u) => { const ds = D.cauHinh?.donVi || []; return `<label class="o">${nhan}<select name="donVi" required><option value="">Chọn trong danh sách</option>${chon(ds, u.donVi)}</select></label>`; };
 // Sinh viên: mã, lớp, khoa. Giảng viên, nhân viên: đơn vị, mã nếu có.
 const oTheoLoai = (loai, u) => loai === 'Sinh viên'
-  ? `<div class="o2"><label class="o">Mã sinh viên<input name="maSo" value="${e(u.maSo)}" required maxlength="20"></label><label class="o">Mã lớp<input name="lop" value="${e(u.lop)}" required maxlength="12" pattern="(?=.*[0-9])[A-Za-zĐđ0-9.\\-]{4,12}" title="Mã lớp viết liền, ví dụ 23CT111" placeholder="23CT111" autocapitalize="characters" autocomplete="off"></label></div>
+  ? `<div class="o2"><label class="o">Mã sinh viên<input name="maSo" value="${e(u.maSo)}" required maxlength="10" inputmode="numeric" data-qt="masv" placeholder="123000456" autocomplete="off"><span class="loiO" role="alert"></span></label><label class="o">Mã lớp<input name="lop" value="${e(u.lop)}" required maxlength="12" pattern="(?=.*[0-9])[A-Za-zĐđ0-9.\\-]{4,12}" title="Mã lớp viết liền, ví dụ 23CT111" placeholder="23CT111" autocapitalize="characters" autocomplete="off"></label></div>
   ${oDonVi('Khoa', u)}`
   : `${oDonVi('Khoa / Đơn vị', u)}
   <label class="o">Mã ${loai === 'Nhân viên' ? 'nhân viên' : 'giảng viên'} <small>(không có thì để trống)</small><input name="maSo" value="${e(u.maSo)}" maxlength="20"></label>`;
-const oHoSo = u => `<div class="o2"><label class="o">Bạn là<select name="loai">${chon(['Sinh viên', 'Giảng viên', 'Nhân viên'], u.loai)}</select></label><label class="o">Số điện thoại<input name="sdt" type="tel" value="${e(u.sdt)}" required autocomplete="tel"></label></div>
-  <label class="o">Họ và tên<input name="hoTen" value="${e(u.hoTen)}" required maxlength="80" autocomplete="name"></label>
+/* Quy tắc nhập hồ sơ: báo ngay dưới ô, bằng tiếng Việt, kèm ví dụ. Máy chủ kiểm lại giống vậy (tenDung_, sdtDung_, maSvDung_ trong HeThong.gs). */
+const QT = {
+  sdt: [v => /^0[35789]\d{8}$/.test(v.replace(/^\s*\+84/, '0').replace(/\D/g, '')), 'Số điện thoại gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.'],
+  ten: [v => /^[\p{L}][\p{L}.'\-]*(\s+[\p{L}][\p{L}.'\-]*)+$/u.test(v.trim()), 'Ghi đủ họ và tên, chỉ gồm chữ. Ví dụ: Nguyễn Văn An.'],
+  masv: [v => /^\d{8,10}$/.test(v.trim()), 'Mã sinh viên gồm 9 chữ số, ghi như trên thẻ sinh viên.']
+};
+function kiemQt(o, hien) { const [dung, loi] = QT[o.dataset.qt], ok = dung(o.value), l = o.parentNode.querySelector('.loiO'); o.setCustomValidity(ok ? '' : loi); if (l && (ok || hien)) l.textContent = ok ? '' : loi; }
+const oHoSo = u => `<div class="o2"><label class="o">Bạn là<select name="loai">${chon(['Sinh viên', 'Giảng viên', 'Nhân viên'], u.loai)}</select></label><label class="o">Số điện thoại<input name="sdt" type="tel" value="${e(u.sdt)}" required autocomplete="tel" inputmode="tel" maxlength="15" data-qt="sdt" placeholder="0912345678"><span class="loiO" role="alert"></span></label></div>
+  <label class="o">Họ và tên<input name="hoTen" value="${e(u.hoTen)}" required maxlength="80" autocomplete="name" data-qt="ten" placeholder="Nguyễn Văn An"><span class="loiO" role="alert"></span></label>
   <div id="oTheoLoai">${oTheoLoai(u.loai || 'Sinh viên', u)}</div>`;
 function veHoSo() {
   app.innerHTML = `<div class="vao" style="padding-top:8vh"><h1>Bổ sung hồ sơ</h1><p>Chỉ cần ghi một lần. Thông tin này dùng để đối chiếu khi giao thiết bị và phòng.</p><form id="formHoSo">${oHoSo(D.toi)}<button class="nut">Lưu và tiếp tục</button> <button class="nut phu" type="button" data-viec="dangXuat">Đăng xuất</button></form></div>`;
@@ -918,6 +926,7 @@ const VIEC = {
     });
   },
   nhac: (ma, n) => lam(n, 'nhacTra', { phieu: ma }, 'Đã gửi email nhắc trả.'),
+  saoLuuNgay: (_, n) => lam(n, 'saoLuuNgay', {}, 'Đã sao lưu xong.'),
   xinGiaHan: ma => { const p = layPhieu(ma); moHop('Xin gia hạn, phiếu ' + ma, `<div class="o">Hạn trả mới${oLuc('den', hanGoiY(p.han), moCua())}</div><p class="mo">Hạn hiện tại ${luc(p.han)}. Hạn cũ vẫn áp dụng cho đến khi quản lý đồng ý.</p>`, 'Gửi yêu cầu', (f, n) => lam(n, 'xinGiaHan', { phieu: ma, den: Number(f.den) }, 'Đã gửi yêu cầu gia hạn.')); },
   giaHanQL: ma => { const p = layPhieu(ma); moHop('Gia hạn phiếu ' + ma, `<p><b>${tenMon(p)}</b><br>${e(p.hoTen)}</p><p style="margin:10px 0 14px">Từ ${luc(p.han)} đến <b>${luc(p.giaHan)}</b></p><label class="o">Quyết định<select name="y"><option value="1">Đồng ý gia hạn</option><option value="">Không đồng ý</option></select></label>`, 'Lưu quyết định', (f, n) => lam(n, 'duyetGiaHan', { phieu: ma, dongY: !!f.y }, f.y ? 'Đã gia hạn.' : 'Đã báo không gia hạn.')); },
   nhanPhong: ma => { const p = layPhong(ma); moHop('Nhận lại phòng, lượt ' + ma, `<p style="margin-bottom:12px"><b>${e(p.hoTen)}</b> · ${doan(p.muon, p.tra)}</p><label class="o">Tình trạng phòng<select name="tinhTrang">${chon(['Tốt', 'Có lỗi', 'Hỏng'], 'Tốt')}</select></label><label class="o">Ghi chú<textarea name="ghiChu" maxlength="300"></textarea></label>${oAnh}`, 'Xác nhận đã nhận phòng', async (f, n, form) => {
@@ -1011,6 +1020,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('input', ev => {
   if (ev.target.dataset.ro !== undefined) kiemRo(ev.target);
+  if (ev.target.dataset.qt) kiemQt(ev.target);
   const i = ev.target.id, o = (id, f) => { document.getElementById(id).innerHTML = f(); };
   if (i === 'tim') o('dsTb', veTb);
   if (['timKho', 'nhomKho', 'ttKho'].includes(i)) o('oKho', veKho);
@@ -1021,6 +1031,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   const t = ev.target, i = t.id;
   if (t.dataset.ro !== undefined) return kiemRo(t, true);
+  if (t.dataset.qt) return kiemQt(t, true);
   if (t.dataset.anh) return doiAnhTb(t);
   if (i === 'anhTb') { const o = document.querySelector('#xemAnhTb .anh'); o.querySelector('img')?.remove(); if (t.files[0]) { const a = new Image(); a.alt = ''; a.src = URL.createObjectURL(t.files[0]); o.append(a); } return; }
   const l = t.closest('.luc');

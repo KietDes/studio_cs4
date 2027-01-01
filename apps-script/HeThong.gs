@@ -416,7 +416,8 @@ var HT_VIEC = {
   luuHoiDap: [2, luuHoiDap_, true],
   dsTaiKhoan: [2, dsTaiKhoan_],
   luuTaiKhoan: [2, luuTaiKhoan_],
-  luuCauHinh: [2, luuCauHinh_, true]
+  luuCauHinh: [2, luuCauHinh_, true],
+  saoLuuNgay: [2, function () { return { ten: saoLuu() }; }, true]
 };
 
 function doPost(e) {
@@ -555,6 +556,7 @@ function duLieu_(u) {
   }
   if (toi.quanTri) { kq.hoiDap = docNhanh_('hoiDap').map(xuat_); kq.noiDungGoc = docNhanh_('noiDung').map(xuat_); }
   if (toi.quanTri) kq.gopY = docNhanh_('gopY').slice(-300).map(xuat_);
+  if (toi.quanTri) kq.saoLuuCuoi = Number(PropertiesService.getScriptProperties().getProperty('saoLuuCuoi')) || 0;
   if (toi.quanTri) kq.cauHinhDayDu = HT_CH.map(function (x) { return { khoa: x[0], nhan: x[1], giaTri: cfg[x[0]] }; });
   return kq;
 }
@@ -601,6 +603,10 @@ function chuanDonVi_(v) {
   return goc;
 }
 /** Mã lớp viết hoa, liền, có số (23CT111). Sai kiểu thì trả rỗng. */
+/* Quy tắc nhập hồ sơ, kiểm ở cả trang web (oHoSo trong he-thong.js) và ở đây. Sửa thì sửa cả hai nơi. */
+function tenDung_(s) { return /^[\p{L}][\p{L}.'\-]*(\s+[\p{L}][\p{L}.'\-]*)+$/u.test(s) && s.length <= 80; }   // ít nhất 2 từ, chỉ có chữ
+function sdtDung_(s) { return /^0[35789]\d{8}$/.test(s); }                                              // di động Việt Nam: 10 số
+function maSvDung_(s) { return /^\d{8,10}$/.test(s); }                                                  // mã sinh viên Lạc Hồng: 9 chữ số
 function chuanLop_(v) { var t = chu_(v, 40).toUpperCase().replace(/\s+/g, ''); return /^(?=.*\d)[A-ZĐ0-9.\-]{4,12}$/.test(t) ? t : ''; }
 
 function luuHoSo_(u, y) {
@@ -608,9 +614,10 @@ function luuHoSo_(u, y) {
   var hoTen = chu_(y.hoTen, 80), sdt = sdt_(y.sdt), loai = HT_LOAI.indexOf(y.loai) > 0 ? y.loai : HT_LOAI[0], sv = loai === HT_LOAI[0];
   // Giảng viên, nhân viên không có mã: dùng phần đầu email, vì mã số là khóa để biết ai đã đọc nội quy
   var maSo = (chu_(y.maSo, 20) || (sv ? '' : u.email.split('@')[0])).toUpperCase();
-  if (hoTen.length < 3) loi_('Vui lòng ghi đầy đủ họ và tên.');
-  if (!maSo) loi_('Vui lòng ghi mã sinh viên.');
-  if (!/^0\d{9,10}$/.test(sdt)) loi_('Số điện thoại chưa đúng.');
+  if (!tenDung_(hoTen)) loi_('Họ và tên: ghi đủ họ và tên, chỉ gồm chữ. Ví dụ: Nguyễn Văn An.');
+  if (sv && !maSvDung_(maSo)) loi_('Mã sinh viên gồm 9 chữ số, ghi như trên thẻ sinh viên. Ví dụ: 123000456.');
+  if (!sv && !/^[A-Z0-9._\-]{2,20}$/.test(maSo)) loi_('Mã cán bộ chỉ gồm chữ không dấu và số, viết liền.');
+  if (!sdtDung_(sdt)) loi_('Số điện thoại gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09. Ví dụ: 0912345678.');
   var donVi = chuanDonVi_(y.donVi), lop = sv ? chuanLop_(y.lop) : '';
   if (dsDonVi_().indexOf(donVi) < 0) loi_('Vui lòng chọn khoa, đơn vị trong danh sách.');
   if (sv && !lop) loi_('Lớp chưa đúng. Ghi mã lớp, ví dụ 23CT111.');
@@ -759,6 +766,8 @@ function taoPhieu_(u, y) {
   if (!taiQuay) { kiemGio_(nhan, 'Giờ nhận', cfg); kiemGio_(han, 'Hạn trả', cfg); }
   var mucDich = chu_(y.mucDich, 120), noiDung = chu_(y.noiDung, 500);
   if (!mucDich) loi_('Chưa chọn mục đích mượn.');
+  var dsMd = String(cfg.mucDich).split(';').map(function (x) { return x.trim(); }).filter(String);
+  if (dsMd.length && dsMd.indexOf(mucDich) < 0) loi_('Mục đích mượn không có trong danh sách. Hãy tải lại trang rồi chọn lại.');
   var gop = {};
   (y.mon || []).forEach(function (m) { var n = Math.floor(Number(m.soLuong)); if (n > 0) gop[m.ma] = (gop[m.ma] || 0) + n; });
   var ma = Object.keys(gop);
@@ -823,6 +832,8 @@ function nguoiCho_(y) {
   ng = ng || { email: em, loai: 'Sinh viên', tao: new Date() };
   ng.hoTen = ng.hoTen || (ten && chuanHoaTen_(ten)); ng.maSo = ng.maSo || maSo; ng.sdt = ng.sdt || sdt;
   if (!ng.hoTen || !ng.maSo || !ng.sdt) loi_('Hồ sơ người mượn chưa đủ. Ghi thêm họ tên, mã số và số điện thoại.');
+  if (!tenDung_(ng.hoTen)) loi_('Họ và tên: ghi đủ họ và tên, chỉ gồm chữ.');
+  if (!sdtDung_(sdt_(ng.sdt))) loi_('Số điện thoại gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.');
   ds.forEach(function (x) {
     if (x.email !== em && (x.maSo.toUpperCase() === ng.maSo.toUpperCase() || sdt_(x.sdt) === sdt_(ng.sdt))) loi_('Mã số hoặc số điện thoại này là của ' + x.hoTen + ', email ' + x.email + '. Hãy chọn email đó.');
   });

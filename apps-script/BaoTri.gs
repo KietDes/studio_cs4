@@ -11,7 +11,7 @@ function caiDatTuDau() {
   Object.keys(banDoCauHinh_()).forEach(function (k) { if (/\(tự động\)$|^ID thư mục Drive|^Link (biểu mẫu|nhúng|sửa|trang mượn|trang quản lý)|^Google Client ID/.test(k)) ghiCauHinh_(k, ''); });
   // Email báo cho quản lý gửi về người vừa cài, không gửi cho người quản lý cũ
   [['Email quản lý 1', toi], ['Email quản lý 2', ''], [HT_CH[1][1], toi]].forEach(function (x) { themCauHinhNeuThieu_(x[0], x[1]); ghiCauHinh_(x[0], x[1]); });
-  caiDat(); caiDatMuonPhong(); caiDatTrinhChieu(); caiDatTrangWeb(); caiDatLich(); caiDatTuDong(); caiDatHeThong(); caiDatTheoDoiSheet(); khoaCotSheet(); caiDatViecTuan();
+  caiDat(); caiDatMuonPhong(); caiDatTrinhChieu(); caiDatTrangWeb(); caiDatLich(); caiDatTuDong(); caiDatHeThong(); caiDatTheoDoiSheet(); khoaCotSheet(); caiDatViecTuan(); caiDatViecNgay();
 }
 
 /* ---------------- LƯU TRỮ THEO QUÝ ----------------
@@ -80,7 +80,7 @@ function phieuCaLuuTru_(a) {
 }
 
 /* ---------------- SAO LƯU ---------------- */
-var SO_BAN_LUU = 26;   // nửa năm
+var SO_BAN_LUU = 45;   // mỗi ngày một bản, giữ 45 bản gần nhất
 /** Chép cả bảng tính thành file Excel vào du-lieu/sao-luu. Mở được bằng Excel, hoặc tải lên Google Sheet ở tài khoản khác. */
 function saoLuu() {
   var id = SpreadsheetApp.getActive().getId(), tm = thuMucDuLieu_('sao-luu');
@@ -90,13 +90,62 @@ function saoLuu() {
   var it = tm.getFiles(), ds = [];
   while (it.hasNext()) { var x = it.next(); if (/^sao-luu-\d{4}-\d\d-\d\d-\d{4}\.xlsx$/.test(x.getName())) ds.push(x); }
   ds.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; }).slice(SO_BAN_LUU).forEach(function (x) { x.setTrashed(true); });   // bản cũ vào thùng rác Drive
+  PropertiesService.getScriptProperties().setProperty('saoLuuCuoi', String(Date.now()));
   Logger.log(f.getName() + ' · ' + Math.round(f.getSize() / 1024) + ' KB');
   return f.getName();
 }
-/** Trình kích hoạt, sáng sớm Chủ nhật. */
+/** Việc tự chạy bị lỗi: ghi vào Nhật ký và gửi email cho quản lý, vì không ai ngồi xem lúc 3 giờ sáng. */
+function baoLoiViec_(ten, err) {
+  ghiLoi_(ten, err);
+  try { dsEmail_(cfgHT_().mailKho).slice(0, 2).forEach(function (q) { MailApp.sendEmail(q, '[Quản lý] ' + ten + ' không chạy được', 'Hệ thống Phim trường Lạc Hồng: việc tự động "' + ten + '" gặp lỗi lúc ' + dinhDangGio_(new Date()) + '.\n\n' + String(err && err.message || err) + '\n\nDữ liệu hiện tại không bị ảnh hưởng. Vào trang quản lý › Cấu hình, bấm "Sao lưu ngay" để thử lại.'); }); } catch (e) {}
+}
+/** Trình kích hoạt, 2 giờ sáng mỗi ngày: sao lưu. */
+function viecNgay() {
+  try { saoLuu(); } catch (err) { baoLoiViec_('Sao lưu hằng ngày', err); }
+}
+/** Trình kích hoạt, sáng sớm Chủ nhật: lưu trữ quý. Chỉ dời phiếu cũ khi vừa sao lưu được, sao lưu lỗi thì để nguyên. */
 function viecTuan() {
-  try { saoLuu(); } catch (err) { console.error('Sao lưu: ' + err); }
-  try { luuTruQuy(); } catch (err) { console.error('Lưu trữ quý: ' + err); }
+  try { saoLuu(); } catch (err) { baoLoiViec_('Sao lưu trước khi lưu trữ quý', err); return; }
+  try { luuTruQuy(); } catch (err) { baoLoiViec_('Lưu trữ quý', err); }
+}
+function caiDatViecNgay() {
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'viecNgay'; })) ScriptApp.newTrigger('viecNgay').timeBased().everyDays(1).atHour(2).create();
+}
+/** Chạy một lần ngày 01/01/2027, người phụ trách đã đồng ý: bỏ phiếu thử TB-0001, lượt thử MP-0012, sửa email gõ dư chữ "c" ở cuối. Sao lưu trước; không khớp điều kiện thì không làm. */
+function donDuLieuThu() {
+  var kq = { saoLuu: saoLuu() }, moc = new Date(2027, 0, 2).getTime();
+  caiDatViecNgay(); kq.viecNgay = 'đã hẹn';
+  voiKhoa_(function () {
+    var ph = docBang_('phieu').filter(function (p) { return p.phieu === 'TB-0001'; });
+    if (ph.length && ph.length <= 6 && ph.every(function (p) { return p.trangThai === HT_TT.TRA && p.tao && p.tao.getTime() < moc; })) {
+      ph.sort(function (a, b) { return b._dong - a._dong; }).forEach(function (p) { bang_('phieu').deleteRow(p._dong); });
+      danhDau_('phieu'); kq.phieu = 'đã bỏ ' + ph.length + ' dòng';
+    } else kq.phieu = 'không khớp, để nguyên (' + ph.length + ' dòng)';
+    var sc = docBang_('suCo').filter(function (s) { return s.phieu === 'TB-0001' || s.phieu === 'MP-0012'; });
+    kq.suCo = sc.length + ' sự cố liên quan, để nguyên';
+    var td = docBang_('theoDoi').filter(function (t) { return t.maLuot === 'MP-0012'; });
+    var sh = SpreadsheetApp.getActive().getSheetByName(TEN_MP), ds = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), COT_MP.length).getValues(), dong = [];
+    ds.forEach(function (r, i) { if (String(r[C.maLuot]) === 'MP-0012' && r[C.tg] instanceof Date && r[C.tg].getTime() < moc) dong.push(i + 2); });
+    if (dong.length === 1 && dong[0] === sh.getLastRow()) {   // chỉ bỏ khi là dòng cuối, để số thứ tự các lượt khác không đổi
+      sh.getRange(dong[0], C.tinhTrang + 1).setValue(TT.HUY); SpreadsheetApp.flush();
+      try { dongBoLich_(['MP-0012']); } catch (err) { kq.lich = 'chưa xóa được sự kiện lịch: ' + err.message; }
+      sh.deleteRow(dong[0]);
+      td.sort(function (a, b) { return b._dong - a._dong; }).forEach(function (t) { bang_('theoDoi').deleteRow(t._dong); });
+      if (td.length) danhDau_('theoDoi');
+      _ban.phong = 1; kq.phong = 'đã bỏ lượt MP-0012';
+    } else if (dong.length === 1) { sh.getRange(dong[0], C.tinhTrang + 1).setValue(TT.HUY); SpreadsheetApp.flush(); try { dongBoLich_(['MP-0012']); } catch (err) {} _ban.phong = 1; kq.phong = 'không phải dòng cuối: đã chuyển thành Hủy, không xóa'; }
+    else kq.phong = 'không khớp, để nguyên (' + dong.length + ' dòng)';
+    var nd = docBang_('nguoiDung'), sai = nd.filter(function (x) { return /\.comc$/.test(x.email); });
+    kq.email = sai.map(function (x) {
+      var dung = x.email.replace(/c$/, '');
+      if (nd.some(function (y) { return y.email === dung; })) return 'đã có hồ sơ với email đúng, để nguyên';
+      x.email = dung; luuDong_('nguoiDung', x); return 'đã sửa';
+    }).join('; ') || 'không còn email sai';
+    if (sai.length) danhDau_('nguoiDung');
+    nhatKy_({ email: 'hệ thống' }, 'Dọn dữ liệu thử', 'TB-0001, MP-0012', JSON.stringify(kq).slice(0, 300));
+  });
+  Logger.log(JSON.stringify(kq));
+  return kq;
 }
 function caiDatViecTuan() {
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'viecTuan'; })) ScriptApp.newTrigger('viecTuan').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();

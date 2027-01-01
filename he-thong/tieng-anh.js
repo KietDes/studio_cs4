@@ -12,6 +12,7 @@ mau: [
   [/^Không đủ máy trong giờ bạn chọn, đã bớt khỏi phiếu: (.+)\.$/, 'Not enough units for the time you chose. Removed from your request: $1.'], [/^(.+) chỉ còn (\d+) trong giờ bạn chọn\.$/, '$1: only $2 left for the time you chose.'], [/^(.+) đã có người mượn trong giờ bạn chọn\. Hãy đổi giờ hoặc chọn máy khác\.$/, '$1 is already booked for the time you chose. Change the time or pick another item.'],
   [/^Bạn đang có (\d+) phiếu chưa trả xong\. Trả máy hoặc hủy bớt phiếu rồi đăng ký tiếp\.$/, 'You have $1 open requests. Return the items or cancel one before making a new request.'], [/^Bạn đang có (\d+) lượt phòng sắp tới\. Dùng xong hoặc hủy bớt rồi đăng ký tiếp\.$/, 'You have $1 upcoming studio bookings. Finish or cancel one before booking again.'],
   [/^(.+) rơi vào ngày nghỉ \((.+)\)\. Vui lòng chọn ngày khác\.$/, '$1 falls on a holiday ($2). Please choose another day.'], [/^Ngày (.+) là ngày nghỉ\. Vui lòng chọn ngày khác hoặc liên hệ quản lý\.$/, '$1 is a holiday. Please choose another day or contact the manager.'], [/^Số cái hỏng hoặc mất \(trong (\d+) cái\)$/, 'Units broken or lost (out of $1)'],
+  [/^Bản gần nhất: (.+)$/, 'Latest copy: $1'],
   [/^Chọn nhóm$/, 'Choose a group'], [/^Trống gần nhất: (.+)\.$/, 'Next free slot: $1.'], [/^mượn (.+)$/, 'borrowed $1'], [/^Zalo Thầy Kiệt (.+)$/, 'Zalo Mr. Kiệt $1'], [/^(.+): vui lòng ghi rõ hơn\.$/, '$1: please be more specific.'],
   [/^Mã số (\S+) đã có người dùng, email (\S+)\. Nếu là bạn, hãy đăng nhập bằng email đó\. Nếu không phải, liên hệ quản lý (.+)\.$/, 'ID $1 is already used by $2. If that is you, sign in with that email. If not, contact $3.'], [/^Số điện thoại (\S+) đã có người dùng, email (\S+)\. Nếu là bạn, hãy đăng nhập bằng email đó\. Nếu không phải, liên hệ quản lý (.+)\.$/, 'Phone number $1 is already used by $2. If that is you, sign in with that email. If not, contact $3.'],
   [/^Chưa lưu được: (.+)$/, 'Not saved: $1'], [/^Mã số hoặc số điện thoại này là của (.+), email (.+)\. Hãy chọn email đó\.$/, 'This ID or phone number belongs to $1, email $2. Choose that email.'],
@@ -239,6 +240,19 @@ Giao phòng = Hand over room
 Nhận lại phòng = Take back room
 Đang dùng, còn # phút = In use, # min left
 Đang dùng, còn # giờ = In use, # h left
+Số điện thoại gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09. = Phone numbers have 10 digits and start with 03, 05, 07, 08 or 09.
+Ghi đủ họ và tên, chỉ gồm chữ. Ví dụ: Nguyễn Văn An. = Enter your full name, letters only. Example: Nguyễn Văn An.
+Mã sinh viên gồm 9 chữ số, ghi như trên thẻ sinh viên. = Student IDs have 9 digits, as printed on your student card.
+Họ và tên: ghi đủ họ và tên, chỉ gồm chữ. Ví dụ: Nguyễn Văn An. = Full name: enter your full name, letters only. Example: Nguyễn Văn An.
+Mã sinh viên gồm 9 chữ số, ghi như trên thẻ sinh viên. Ví dụ: 123000456. = Student IDs have 9 digits, as printed on your student card. Example: 123000456.
+Số điện thoại gồm 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09. Ví dụ: 0912345678. = Phone numbers have 10 digits and start with 03, 05, 07, 08 or 09. Example: 0912345678.
+Mã cán bộ chỉ gồm chữ không dấu và số, viết liền. = Staff IDs contain only unaccented letters and digits, no spaces.
+Mục đích mượn không có trong danh sách. Hãy tải lại trang rồi chọn lại. = That purpose is not in the list. Reload the page and choose again.
+Sao lưu = Backup
+Sao lưu ngay = Back up now
+Đã sao lưu xong. = Backup complete.
+Mỗi ngày lúc 2 giờ sáng, toàn bộ dữ liệu được chép thành tệp Excel vào thư mục du-lieu/sao-luu trên Drive, giữ 45 bản gần nhất. Sao lưu lỗi thì hệ thống gửi email báo. = Every day at 2 a.m. all data is copied to an Excel file in the du-lieu/sao-luu folder on Drive. The latest 45 copies are kept. If a backup fails, the system sends an email.
+Bản gần nhất: chưa ghi nhận = Latest copy: none recorded
 Đã quá giờ trả # phút = # min past return time
 Đã quá giờ trả # giờ = # h past return time
 Đã quá giờ trả # ngày = # days past return time
